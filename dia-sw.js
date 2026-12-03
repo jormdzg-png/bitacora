@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dia-v3';
+const CACHE_NAME = 'dia-v4';
 const ASSETS = ['./dia.html'];
 
 self.addEventListener('install', (event) => {
