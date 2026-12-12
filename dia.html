@@ -301,24 +301,127 @@ input[type=text]{min-height:auto;}
 #undo-bar.show{opacity:1; transform:translate(-50%,0); pointer-events:auto;}
 #undo-bar button{font-family:inherit; font-size:12px; font-weight:600; color:var(--gold); background:none; border:none; padding:6px 10px; cursor:pointer;}
 @media (prefers-reduced-motion:reduce){ .confetti,.goal-check.pop,.goal-actions,.add-goal{animation:none !important;} .meta-ring .rfg,.mb-bar i{transition:none !important;} }
+
+/* ============ v2 · "el día como recorrido" ============ */
+@font-face{font-family:'Bricolage'; src:url('dia-font.woff2') format('woff2'); font-weight:200 800; font-display:swap;}
+:root{
+  --bg0:#f3f5f7; --bg1:#ffffff; --bg2:#eaeef2; --bg3:#dde3e9;
+  --line:#e1e6ec; --line2:#c5ced8;
+  --tx0:#14202e; --tx1:#475668; --tx2:#66758a;
+  --sage:#245f93; --sage-dim:#dfeaf4;
+  --clay:#b8503a; --clay-dim:#f8e3dd;
+  --sky:#3d8a94; --sky-dim:#dcefef;
+  --gold:#a8761b; --gold-dim:#f6ead0;
+  --lav:#7a7896; --lav-dim:#e9e8f1;
+  --on-accent:#ffffff;
+  --serif:'Bricolage',system-ui,sans-serif; --sans:'Bricolage',system-ui,sans-serif; --mono:'Bricolage',system-ui,sans-serif;
+  --radius:22px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg0:#0d141d; --bg1:#151f2b; --bg2:#1d2937; --bg3:#283648;
+    --line:#243142; --line2:#3a4a5f;
+    --tx0:#eef2f6; --tx1:#b3c0cf; --tx2:#8696aa;
+    --sage:#6fb0e8; --sage-dim:#18324a; --clay:#ee8d74; --clay-dim:#3b2624; --sky:#6cc3c6; --sky-dim:#173537;
+    --gold:#e2b04f; --gold-dim:#352c19; --lav:#a9a7cc; --lav-dim:#27283c; --on-accent:#08121c;
+  }
+}
+:root[data-theme="dark"]{
+  --bg0:#0d141d; --bg1:#151f2b; --bg2:#1d2937; --bg3:#283648;
+  --line:#243142; --line2:#3a4a5f;
+  --tx0:#eef2f6; --tx1:#b3c0cf; --tx2:#8696aa;
+  --sage:#6fb0e8; --sage-dim:#18324a; --clay:#ee8d74; --clay-dim:#3b2624; --sky:#6cc3c6; --sky-dim:#173537;
+  --gold:#e2b04f; --gold-dim:#352c19; --lav:#a9a7cc; --lav-dim:#27283c; --on-accent:#08121c;
+}
+body{font-variant-numeric:tabular-nums; padding-bottom:calc(96px + env(safe-area-inset-bottom)); font-size:15px;}
+button,input,select,textarea{font-family:var(--sans);}
+:focus-visible{outline:2px solid var(--sage); outline-offset:3px;}
+header{position:static; background:none; backdrop-filter:none; -webkit-backdrop-filter:none; border:0; padding:calc(18px + env(safe-area-inset-top)) 20px 0; max-width:620px; margin:0 auto;}
+.hd-title{display:block; font-size:30px; font-weight:700; letter-spacing:-.025em; line-height:1.05;}
+.hd-title .dim{display:block; font-size:14px; font-weight:400; letter-spacing:0; margin-top:4px;}
+.theme-btn{width:44px; height:44px; border:0; background:var(--bg1); font-size:17px; flex:0 0 auto;}
+main{max-width:620px; margin:0 auto; padding:20px 20px 8px;}
+.view{animation:none;}
+.view.active{display:block;}
+.section-label{text-transform:none; letter-spacing:-.01em; font-size:18px; font-weight:650; color:var(--tx0); margin:30px 0 12px;}
+.section-label::after{display:none;}
+.card{border:0; padding:18px;}
+.rt-group-label,.money-cap,.ag-title,.goal-cat,.cancel-tag,.tl-badge-soft,.meta-ring .rnum small{text-transform:none; letter-spacing:0;}
+.rt-group-label{font-size:14px; color:var(--tx1);}
+.money-cap,.ag-title{font-size:13px;}
+
+/* barra inferior, al alcance del pulgar */
+nav#nav{position:fixed; z-index:60; left:50%; transform:translateX(-50%); width:min(600px, calc(100% - 20px)); bottom:calc(10px + env(safe-area-inset-bottom)); margin:0; padding:6px; display:grid; grid-template-columns:repeat(6,1fr); gap:2px; overflow:visible; background:color-mix(in srgb,var(--bg1) 92%,transparent); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border:1px solid var(--line); border-radius:24px; box-shadow:0 10px 30px rgba(8,20,35,.16);}
+nav .pill{background:none; border:0; padding:8px 0 7px; border-radius:18px; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; color:var(--tx2); min-width:0;}
+nav .pill svg{width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
+nav .pill.active{background:var(--sage-dim); color:var(--sage);}
+.pill.alert::after{top:6px; right:calc(50% - 17px);}
+#undo-bar{bottom:calc(92px + env(safe-area-inset-bottom)); width:max-content; max-width:calc(100% - 24px);}
+
+/* ahora */
+.now{background:var(--bg1); border-radius:28px; padding:20px 20px 16px;}
+.now-when{font-size:14px; color:var(--tx1);}
+.now-what{font-size:clamp(34px,10vw,46px); font-weight:750; letter-spacing:-.035em; line-height:1.02; margin:4px 0 6px; overflow-wrap:anywhere;}
+.now-next{font-size:14px; color:var(--tx2);}
+.band{position:relative; display:flex; gap:2px; height:34px; margin-top:20px;}
+.band i{display:block; min-width:2px; border-radius:5px; background:var(--bg3);}
+.band i.sleep{background:color-mix(in srgb,var(--sage) 28%,var(--bg1));}
+.band i.work{background:var(--sage);}
+.band i.grow{background:var(--gold);}
+.band i.move{background:var(--clay);}
+.band b{position:absolute; top:-6px; bottom:-6px; width:3px; margin-left:-1.5px; border-radius:3px; background:var(--tx0); box-shadow:0 0 0 2px var(--bg1);}
+.band-hours{display:flex; justify-content:space-between; font-size:11.5px; color:var(--tx2); margin-top:9px;}
+.band-key{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--tx1); margin-top:10px;}
+.band-key span::before{content:''; display:inline-block; width:8px; height:8px; border-radius:3px; margin-right:5px; background:var(--c);}
+
+/* rituales de hoy */
+.today-head{display:flex; justify-content:space-between; align-items:baseline; margin:30px 0 12px;}
+.today-head h2{font-size:18px; font-weight:650;}
+.today-head span{font-size:14px; color:var(--tx2);}
+.rituals{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+.ritual{display:flex; align-items:center; gap:10px; min-height:60px; padding:10px 12px; border-radius:18px; border:0; background:var(--bg1); color:var(--tx0); font-size:13.5px; line-height:1.25; text-align:left; cursor:pointer; transition:background .2s ease, transform .12s ease;}
+.ritual:active{transform:scale(.97);}
+.ritual i{flex:0 0 24px; height:24px; border-radius:50%; border:2px solid var(--line2); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:13px;}
+.ritual[aria-pressed="true"]{background:var(--sage-dim);}
+.ritual[aria-pressed="true"] i{background:var(--sage); border-color:var(--sage); color:var(--on-accent); animation:checkPop .4s cubic-bezier(.34,1.56,.64,1);}
+.hero-quote{border:0; padding:0; font-style:normal; font-size:21px; line-height:1.4; letter-spacing:-.01em; font-weight:450; margin-top:34px; text-wrap:balance;}
+.goals-link{display:flex; width:100%; justify-content:space-between; align-items:center; border:0; color:var(--tx0); font-size:15px; cursor:pointer; margin-top:10px;}
+
+/* controles táctiles */
+.rt-item{padding:15px 4px;}
+.rt-check{width:26px; height:26px;}
+.goal-check{width:24px; height:24px; border-radius:8px;}
+.goal-check.done,.pill.active,.rt-check.done,.wtab.active,.cat-chip.active,.body-toggle.on,.btn-sm,.ag-chk{color:var(--on-accent);}
+nav .pill.active{color:var(--sage);}
+.btn-sm{min-height:36px; border-radius:18px; font-size:13px; font-weight:600;}
+.btn-sm.ghost{color:var(--tx0);}
+.wtab{flex:1; width:auto; height:44px; border-radius:16px; border:0;}
+.body-toggle{min-width:64px; min-height:40px;}
+.principle-card{border:0;}
+.principle-quote{font-style:normal;}
+.principle-mark{display:none;}
+@media (min-width:520px){.rituals{grid-template-columns:repeat(3,minmax(0,1fr));}}
+#agenda-hoy > *{margin-top:12px;}
+.hd-title{font-size:26px;}
+@media (prefers-reduced-motion:reduce){.ritual,.ritual i{animation:none !important; transition:none !important;}}
 </style>
 </head>
 <body>
 
 <header>
   <div class="hd-row">
-    <div class="hd-title">Día <span class="dim" id="hd-date">—</span></div>
-    <button class="theme-btn" onclick="toggleTheme()" aria-label="Cambiar tema">◐</button>
+    <div class="hd-title"><span id="today-date">—</span><span class="dim" id="hd-date"></span></div>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Cambiar tema claro u oscuro">◐</button>
   </div>
-  <nav id="nav">
-    <div class="pill active" data-view="hoy">Hoy</div>
-    <div class="pill" data-view="dinero">Dinero</div>
-    <div class="pill" data-view="cuerpo">Cuerpo</div>
-    <div class="pill" data-view="metas">Metas</div>
-    <div class="pill" data-view="rutina">Rutina</div>
-    <div class="pill" data-view="principios">Principios</div>
-  </nav>
 </header>
+<nav id="nav" aria-label="Secciones">
+    <button type="button" class="pill active" data-view="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>Hoy</button>
+    <button type="button" class="pill" data-view="dinero"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h18"/></svg>Dinero</button>
+    <button type="button" class="pill" data-view="cuerpo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4.5 12 2.5-6H21"/></svg>Cuerpo</button>
+    <button type="button" class="pill" data-view="metas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Metas</button>
+    <button type="button" class="pill" data-view="rutina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Rutina</button>
+    <button type="button" class="pill" data-view="principios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>Principios</button>
+</nav>
 
 <div id="sync-banner">
   <div style="display:flex; gap:8px; align-items:center;">
@@ -336,24 +439,14 @@ input[type=text]{min-height:auto;}
 
 <!-- ============ HOY ============ -->
 <div class="view active" id="view-hoy">
-  <div class="hero-quote" id="hero-quote">—</div>
-  <div class="hero-sub" id="today-date">—</div>
-
-  <div class="stat-grid" id="year-stats"></div>
-
-  <div class="section-label">Anillos de hoy</div>
-  <div class="ring-row" id="ring-row"></div>
-
+  <section class="now" id="now-card" aria-live="polite"></section>
   <div id="agenda-hoy"></div>
-
+  <div id="checkin-card"></div>
   <div class="section-label">Dinero</div>
   <div class="card" id="dinero-hoy-card" style="cursor:pointer;" onclick="document.querySelector('.pill[data-view=dinero]').click()"></div>
-
-  <div class="section-label">Tiempo libre sugerido</div>
-  <div class="today-strip" id="today-strip"></div>
-
-  <div class="section-label">Check-in del día</div>
-  <div class="card" id="checkin-card" style="border-left:2px solid var(--gold);"></div>
+  <div class="hero-quote" id="hero-quote"></div>
+  <div class="section-label">Este año</div>
+  <button type="button" class="card goals-link" id="goals-link" onclick="document.querySelector('.pill[data-view=metas]').click()"></button>
 </div>
 
 <!-- ============ DINERO ============ -->
@@ -705,10 +798,11 @@ function sendToWebhook(kind, meta, done){
   if(!WEBHOOK_URL){ showToast('Sin hoja conectada — guardado solo en este dispositivo', 'warn'); return; }
   const now = new Date();
   const payload = Object.assign({ kind }, meta, { ts: now.getTime() });
+  payload.done = done;
   if(kind === 'rutina'){
-    payload.date = isoOf(dateForDow(activeDay));
-    payload.dayName = DAYS[activeDay];
-    payload.done = done;
+    const d = meta.date ? new Date(meta.date+'T12:00') : dateForDow(activeDay);
+    payload.date = isoOf(d);
+    payload.dayName = DAYS[d.getDay()];
   }
   fetch(WEBHOOK_URL, {
     method:'POST',
@@ -725,7 +819,7 @@ function showToast(msg, kind){
   if(!el){
     el = document.createElement('div');
     el.id = 'toast';
-    Object.assign(el.style, {position:'fixed', bottom:'20px', left:'50%', transform:'translateX(-50%)',
+    Object.assign(el.style, {position:'fixed', bottom:'calc(96px + env(safe-area-inset-bottom))', left:'50%', width:'max-content', maxWidth:'calc(100% - 24px)', transform:'translateX(-50%)',
       padding:'10px 18px', borderRadius:'22px', fontSize:'12.5px', zIndex:'999',
       transition:'opacity .25s ease', border:'1px solid var(--line)', pointerEvents:'none'});
     document.body.appendChild(el);
@@ -740,11 +834,14 @@ function showToast(msg, kind){
 /* ============ TEMA / RELOJ ============ */
 function toggleTheme(){
   const root = document.documentElement;
-  root.setAttribute('data-theme', root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try{ localStorage.setItem('dia:theme', root.dataset.theme); }catch(e){}
 }
+try{ const th = localStorage.getItem('dia:theme'); if(th) document.documentElement.dataset.theme = th; }catch(e){}
 function renderHeaderDate(){
   const now = new Date();
-  document.getElementById('hd-date').textContent = '· '+now.getFullYear();
+  document.getElementById('hd-date').textContent = now.getFullYear();
   const dateStr = now.toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'});
   document.getElementById('today-date').textContent = dateStr.charAt(0).toUpperCase()+dateStr.slice(1);
 }
@@ -782,43 +879,43 @@ function ringSVG(pct, color){
 }
 function dayItems(list, dow){ return list.filter(it => it.days.includes(dow)); }
 
+const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const blockKind = n => /Dormir|Acostarse/.test(n) ? 'sleep' : /Trabajo|Trayecto/.test(n) ? 'work' : /Guitarra|Ensamble/.test(n) ? 'grow' : /Ejercicio|Limpieza/.test(n) ? 'move' : 'free';
+function dayBlocks(dow){
+  const out = [];
+  (SCHEDULE[dow]||[]).forEach(line => {
+    const m = line.match(/^(\d\d:\d\d)\D(\d\d:\d\d)\s+(.*)$/); if(!m) return;
+    const a = toMin(m[1]), b = toMin(m[2]), name = m[3];
+    if(b > a) out.push({a, b, name});
+    else { out.push({a:0, b, name}); out.push({a, b:1440, name}); }
+  });
+  return out.sort((x,y) => x.a - y.a);
+}
+const hhmm = m => pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const span = m => m >= 60 ? Math.floor(m/60)+' h'+(m%60 ? ' '+(m%60)+' min' : '') : m+' min';
+function renderNow(){
+  const now = new Date(), t = now.getHours()*60 + now.getMinutes();
+  const list = dayBlocks(now.getDay()), i = list.findIndex(x => t >= x.a && t < x.b);
+  const cur = list[i] || {name:'Tiempo libre', a:t, b:1440};
+  const next = list[i+1] || dayBlocks((now.getDay()+1)%7).find(x => x.name !== cur.name);
+  let end = cur.b;
+  if(cur.b === 1440){ const first = dayBlocks((now.getDay()+1)%7)[0]; if(first && first.name === cur.name) end += first.b; }
+  document.getElementById('now-card').innerHTML = `
+    <div class="now-when">Ahora, ${hhmm(t)}</div>
+    <div class="now-what">${cur.name}</div>
+    <div class="now-next">Quedan ${span(end - t)}${next && next.name !== cur.name ? '. Sigue '+next.name.toLowerCase()+'.' : '.'}</div>
+    <div class="band" role="img" aria-label="Tu día de 24 horas">
+      ${list.map(x => `<i class="${blockKind(x.name)}" style="flex:${x.b-x.a} 1 0" title="${hhmm(x.a)} ${x.name}"></i>`).join('')}
+      <b style="left:${t/14.4}%"></b>
+    </div>
+    <div class="band-hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    <div class="band-key"><span style="--c:var(--sage)">Trabajo y trayecto</span><span style="--c:var(--gold)">Música</span><span style="--c:var(--clay)">Cuerpo y casa</span><span style="--c:var(--bg3)">Libre</span></div>`;
+}
 function renderHoy(){
   const gs = activeGoalStats();
-  const g = {done:gs.done, total:gs.total};
-  const now = new Date();
-  const dow = now.getDay();
-
-  document.getElementById('year-stats').innerHTML = `
-    <div class="stat"><span class="stat-num">${g.done}<span style="color:var(--tx2); font-size:16px;">/${g.total}</span></span><div class="stat-label">metas ${gs.year}</div></div>
-    <div class="stat"><span class="stat-num">${pad(now.getDate())}</span><div class="stat-label">${MONTHS[now.getMonth()]}</div></div>
-    <div class="stat"><span class="stat-num">${DAY_SHORT[dow]}</span><div class="stat-label">${DAYS[dow]}</div></div>
-  `;
-
-  const reglasHoy = ROUTINE.reglas;
-  const deberesHoy = dayItems(ROUTINE.deberes, dow);
-
-  function pctFor(list){
-    if(!list.length) return 0;
-    let done=0;
-    list.forEach(it=>{ const k = it.id+'@'+todayISO(); if(isDone(k,false)) done++; });
-    return done/list.length;
-  }
-  const rings = [
-    {name:'Reglas', color:'var(--clay)', pct: pctFor(reglasHoy)},
-    {name:'Deberes de hoy', color:'var(--sage)', pct: pctFor(deberesHoy)},
-    {name:'Metas '+gs.year, color:'var(--sky)', pct: g.total? g.done/g.total : 0},
-  ];
-  document.getElementById('ring-row').innerHTML = rings.map(r=>
-    `<div class="ring-item">${ringSVG(r.pct, r.color)}<div class="ring-name">${r.name}</div></div>`
-  ).join('');
-
-  document.getElementById('today-strip').innerHTML = ROUTINE.libre.map(c=>
-    `<div class="today-chip"><span class="today-dot" style="background:var(--lav)"></span>${c.name}</div>`
-  ).join('');
-
-  const idx = dayOfYear() % PRINCIPLES.length;
-  document.getElementById('hero-quote').textContent = PRINCIPLES[idx];
-
+  renderNow();
+  document.getElementById('hero-quote').textContent = PRINCIPLES[dayOfYear() % PRINCIPLES.length];
+  document.getElementById('goals-link').innerHTML = `<span>Metas ${gs.year}</span><span>${gs.done} de ${gs.total} logradas</span>`;
   renderCheckin();
 }
 function dayOfYear(){
@@ -827,30 +924,19 @@ function dayOfYear(){
   return Math.floor((now - start) / 86400000);
 }
 function renderCheckin(){
-  const now = new Date();
-  const dow = now.getDay();
-  const reglasLeft = ROUTINE.reglas.filter(r=>!isDone(r.id+'@'+todayISO(), false));
-  const deberesLeft = dayItems(ROUTINE.deberes, dow).filter(h=>!isDone(h.id+'@'+todayISO(), false));
-
-  const month = now.getMonth();
-  let quarterKey = 'Enero — Abril';
-  if(month>=4 && month<=7) quarterKey='Mayo — Agosto';
-  if(month>=8) quarterKey='Septiembre — Diciembre';
-  const quarterLeft = (QUARTERS[quarterKey]||[]).filter(it=>!isDone(it.id, it.done));
-
-  let html = '';
-  if(reglasLeft.length || deberesLeft.length){
-    html += `<div style="font-size:12px; color:var(--tx2); margin-bottom:9px;">Para hoy</div>`;
-    [...reglasLeft, ...deberesLeft].forEach(it=>{ html += `<div style="font-size:13.5px; padding:5px 0;">· ${it.name}</div>`; });
-  } else {
-    html += `<div style="font-size:13.5px; color:var(--sage);">Rutina de hoy completa</div>`;
-  }
-  if(quarterLeft.length){
-    html += `<div style="font-size:12px; color:var(--tx2); margin:16px 0 6px;">Pendiente del trimestre — ${quarterKey}</div>`;
-    html += `<div style="font-size:13.5px;">${quarterLeft.length} objetivo${quarterLeft.length>1?'s':''} sin cerrar</div>`;
-  }
-  document.getElementById('checkin-card').innerHTML = html;
+  const dow = new Date().getDay();
+  const items = [...ROUTINE.reglas.map(r => ({...r, group:'reglas'})), ...dayItems(ROUTINE.deberes, dow).map(h => ({...h, group:'deberes'}))];
+  const done = items.filter(it => isDone(it.id+'@'+todayISO(), false)).length;
+  document.getElementById('checkin-card').innerHTML = `
+    <div class="today-head"><h2>Para hoy</h2><span>${done === items.length ? 'Día completo' : done+' de '+items.length}</span></div>
+    <div class="rituals">${items.map(it => `<button type="button" class="ritual" aria-pressed="${isDone(it.id+'@'+todayISO(), false)}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}"><i>${isDone(it.id+'@'+todayISO(), false) ? '✓' : ''}</i><span>${it.name}</span></button>`).join('')}</div>`;
 }
+document.getElementById('checkin-card').addEventListener('click', async e => {
+  const el = e.target.closest('.ritual'); if(!el) return;
+  haptic(10);
+  await toggleRoutine(el.dataset.id+'@'+todayISO(), false, {name:el.dataset.name, category:el.dataset.group, itemId:el.dataset.id, date:todayISO()});
+  renderCheckin(); renderRoutineBody();
+});
 
 /* ============ RENDER: CUERPO ============ */
 function cuerpoEntry(){
@@ -1707,6 +1793,8 @@ async function init(){
   renderDineroHoy();
   renderAgenda();
   flushCola();
+  setInterval(renderNow, 60000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden){ renderHeaderDate(); renderHoy(); } });
 }
 init();
 

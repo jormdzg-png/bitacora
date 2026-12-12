@@ -1,5 +1,5 @@
-const CACHE_NAME = 'dia-v4';
-const ASSETS = ['./dia.html'];
+const CACHE_NAME = 'dia-v5';
+const ASSETS = ['./dia.html', './dia-font.woff2'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
