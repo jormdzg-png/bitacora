@@ -1371,7 +1371,7 @@ function renderPrinciples(){
 const PLAN_Q = [
   {id:'q01', label:'16–30 nov', start:'2026-11-16', end:'2026-11-30', tope:1500},
   {id:'q02', label:'1–15 dic',  start:'2026-12-01', end:'2026-12-15', tope:1500},
-  {id:'q03', label:'16–31 dic', start:'2026-12-16', end:'2026-12-31', tope:1800},
+  {id:'q03', label:'16–31 dic', start:'2026-12-16', end:'2026-12-31', tope:859},
   {id:'q04', label:'1–15 ene',  start:'2027-01-01', end:'2027-01-15', tope:2750},
   {id:'q05', label:'16–31 ene', start:'2027-01-16', end:'2027-01-31', tope:2750},
   {id:'q06', label:'1–15 feb',  start:'2027-02-01', end:'2027-02-15', tope:2750},
@@ -1422,6 +1422,30 @@ function shortDate(iso){ const d = isoToDate(iso); return d.getDate()+' '+MONTHS
 async function loadDinero(){
   try{ const r = await window.storage.get('dinero-gastos'); GASTOS = r ? JSON.parse(r.value) : []; }catch(e){ GASTOS = []; }
   try{ const r = await window.storage.get('dinero-topes'); TOPES_OVERRIDE = r ? JSON.parse(r.value) : {}; }catch(e){ TOPES_OVERRIDE = {}; }
+  await seedGastosDic();
+}
+// Gastos del 1–12 dic que ya estaban en la hoja y no en este aparato. Se cargan una sola vez y no se reenvían a la hoja.
+const SEED_GASTOS_DIC = [
+  ['2026-12-02','comida',67,'Comida'],['2026-12-02','transporte',15,'Camión'],
+  ['2026-12-03','comida',47,'Cacahuates y Kit Kat'],['2026-12-04','gusto',100,'Cooperación carne asada'],
+  ['2026-12-04','comida',24,'Doritos'],['2026-12-06','gusto',500,'Comida cumpleaños de mamá'],
+  ['2026-12-06','gusto',100,'Cooperación reunión de Néstor'],['2026-12-06','transporte',168,'DiDi a casa de Néstor'],
+  ['2026-12-06','transporte',154,'DiDi de regreso'],['2026-12-06','gusto',172,'Coca y 4 cervezas'],
+  ['2026-12-07','transporte',15,'Camión'],['2026-12-07','otro',26,'Ajuste: exceso de noviembre'],
+  ['2026-12-08','otro',98,'Acta de nacimiento de mamá'],['2026-12-09','gusto',121,'Entrada al cine'],
+  ['2026-12-11','otro',98,'Acta de nacimiento en línea'],['2026-12-11','transporte',63,'DiDi al trabajo'],
+  ['2026-12-11','otro',576,'Hospital de mamá'],['2026-12-11','transporte',97,'DiDi del hospital a casa']
+];
+async function seedGastosDic(){
+  try{
+    const f = await window.storage.get('dinero-seed-dic1');
+    if(f) return;
+    SEED_GASTOS_DIC.forEach((r, i) => {
+      GASTOS.push({id:'seed-dic-'+i, iso:r[0], ts:isoToDate(r[0]).getTime()+i, amount:r[2], cat:r[1], note:r[3]});
+    });
+    await window.storage.set('dinero-seed-dic1', '1');
+    await saveDinero();
+  }catch(e){}
 }
 async function saveDinero(){
   try{
