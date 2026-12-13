@@ -404,6 +404,41 @@ nav .pill.active{color:var(--sage);}
 #agenda-hoy > *{margin-top:12px;}
 .hd-title{font-size:26px;}
 @media (prefers-reduced-motion:reduce){.ritual,.ritual i{animation:none !important; transition:none !important;}}
+
+/* ============ v3 · cielo del día + vacaciones ============ */
+.now.sky{position:relative; overflow:hidden; color:#fff; padding:0; isolation:isolate; background:linear-gradient(175deg,var(--s1),var(--s2) 62%,var(--s3)); box-shadow:0 18px 40px -22px var(--s2);}
+.sky[data-phase="dawn"]{--s1:#2b3f6b; --s2:#7a5578; --s3:#a8604a;}
+.sky[data-phase="day"]{--s1:#14508a; --s2:#1f6ea6; --s3:#2a7f9c;}
+.sky[data-phase="dusk"]{--s1:#332f62; --s2:#8a465c; --s3:#a95f35;}
+.sky[data-phase="night"]{--s1:#070d1c; --s2:#111f3c; --s3:#1c3257;}
+.sky-art{display:block; width:100%; height:auto; margin-bottom:-6px;}
+.sky-art .arc{fill:none; stroke:#fff; stroke-opacity:.28; stroke-width:1.2; stroke-dasharray:2 6; stroke-linecap:round;}
+.sky-art .orb{fill:#ffd98a; filter:drop-shadow(0 0 10px #ffc861);}
+.sky-art .orb.moon{fill:#e8eefc; filter:drop-shadow(0 0 8px #a9bdf0);}
+.sky-art .star{fill:#fff; opacity:.6;}
+.sky-art .wave{fill:#06182c; animation:drift 14s linear infinite;}
+.sky-art .wave.back{fill-opacity:.22; animation-duration:22s; animation-direction:reverse;}
+.sky-art .wave.front{fill-opacity:.38;}
+@keyframes drift{from{transform:translateX(0);} to{transform:translateX(-180px);}}
+.sky-body{background:rgba(5,20,37,.52); padding:4px 20px 18px;}
+.sky .now-when,.sky .now-next,.sky .band-hours,.sky .band-key{color:rgba(255,255,255,.88);}
+.sky .now-what{text-wrap:balance;}
+.sky .band{height:12px; margin-top:18px;}
+.sky .band i{background:rgba(255,255,255,.22); border-radius:6px;}
+.sky .band i.sleep{background:rgba(255,255,255,.1);}
+.sky .band i.work{background:#8ec5f5;}
+.sky .band i.grow{background:#ffd083;}
+.sky .band i.move{background:#ff9f86;}
+.sky .band b{background:#fff; box-shadow:0 0 10px #fff; top:-5px; bottom:-5px;}
+.vac-note{display:inline-block; margin-top:12px; padding:6px 12px; border-radius:14px; background:rgba(255,255,255,.14); font-size:13px;}
+.day-bar{height:6px; border-radius:6px; background:var(--bg3); overflow:hidden; margin:-4px 0 12px;}
+.day-bar i{display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--sage),var(--sky)); transition:width .7s cubic-bezier(.34,1.3,.64,1);}
+nav .pill{position:relative; isolation:isolate; transition:color .25s ease, transform .15s ease;}
+nav .pill.active{background:none;}
+nav .pill.active::before{content:''; position:absolute; inset:0; z-index:-1; border-radius:18px; background:var(--sage-dim); view-transition-name:navpill;}
+::view-transition-group(navpill){animation-duration:.42s; animation-timing-function:cubic-bezier(.34,1.25,.5,1);}
+.card,.ritual{box-shadow:0 1px 0 rgba(10,30,55,.04), 0 8px 24px -18px rgba(10,30,55,.35);}
+@media (prefers-reduced-motion:reduce){.sky-art .wave{animation:none;} .day-bar i{transition:none;} ::view-transition-group(*){animation:none !important;}}
 </style>
 </head>
 <body>
@@ -893,11 +928,51 @@ function ringSVG(pct, color){
 }
 function dayItems(list, dow){ return list.filter(it => it.days.includes(dow)); }
 
+/* ---- modo vacaciones: 24 dic 2026 al 3 ene 2027 ---- */
+const VAC = {start:'2026-12-24', end:'2027-01-03'};
+const VAC_PROJECT = {
+  '2026-12-26':'Flauta: decidir tono y material',
+  '2026-12-27':'Flauta: construir la primera',
+  '2026-12-28':'Restauración: probar RX y SpectraLayers',
+  '2026-12-29':'Flauta: afinar y corregir',
+  '2026-12-30':'Restauración: elegir y anotar tus pasos',
+  '2027-01-02':'Restauración: repasar y cerrar una página'
+};
+const VAC_ITEMS = [
+  {id:'v-lectura', name:'Leer un rato'},
+  {id:'v-idiomas', name:'Idiomas'},
+  {id:'v-ajedrez', name:'Ajedrez o videos'},
+  {id:'v-pelicula', name:'Una película'}
+];
+const isVac = iso => iso >= VAC.start && iso <= VAC.end;
+function scheduleFor(date){
+  const iso = isoOf(date);
+  if(!isVac(iso)) return SCHEDULE[date.getDay()] || [];
+  const wake = iso === '2027-01-03' ? '08:30' : iso === '2027-01-02' ? '09:00' : '09:30';
+  const night = iso === '2027-01-02' ? '00:00' : '00:30';
+  const rise = iso === '2027-01-03' ? '00:00' : night;
+  const read = iso === '2027-01-03' ? '22:30–23:20' : iso === '2027-01-02' ? '23:00–00:00' : '23:30–00:30';
+  const sleep = iso === '2027-01-03' ? ['23:20–07:20 Dormir'] : [];
+  const out = [rise+'–'+wake+' Dormir', wake+'–10:30 Mañana lenta', '10:30–12:00 Lectura e idiomas',
+    '12:00–14:00 '+(VAC_PROJECT[iso] ? 'Proyecto' : 'Tiempo libre'), '14:00–18:00 Tarde libre', '18:00–20:00 Ajedrez',
+    '20:00–'+read.slice(0,5)+' Película', read+' Leer sin pantallas'].concat(sleep);
+  return out;
+}
+function dayTasks(date){
+  const rules = ROUTINE.reglas.map(r => ({...r, group:'reglas'}));
+  let duties = dayItems(ROUTINE.deberes, date.getDay());
+  const iso = isoOf(date);
+  if(isVac(iso)){
+    duties = duties.filter(d => !['h-guitarra','h-ejercicio'].includes(d.id)).concat(VAC_ITEMS);
+    if(VAC_PROJECT[iso]) duties = duties.concat({id:'v-proyecto', name:VAC_PROJECT[iso]});
+  }
+  return {rules, duties: duties.map(d => ({...d, group:'deberes'}))};
+}
 const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
-const blockKind = n => /Dormir|Acostarse/.test(n) ? 'sleep' : /Trabajo|Trayecto/.test(n) ? 'work' : /Guitarra|Ensamble/.test(n) ? 'grow' : /Ejercicio|Limpieza/.test(n) ? 'move' : 'free';
-function dayBlocks(dow){
+const blockKind = n => /Dormir|Acostarse/.test(n) ? 'sleep' : /Trabajo|Trayecto|Lectura|Ajedrez|Leer/.test(n) ? 'work' : /Guitarra|Ensamble|Proyecto/.test(n) ? 'grow' : /Ejercicio|Limpieza|Película/.test(n) ? 'move' : 'free';
+function dayBlocks(date){
   const out = [];
-  (SCHEDULE[dow]||[]).forEach(line => {
+  scheduleFor(date).forEach(line => {
     const m = line.match(/^(\d\d:\d\d)\D(\d\d:\d\d)\s+(.*)$/); if(!m) return;
     const a = toMin(m[1]), b = toMin(m[2]), name = m[3];
     if(b > a) out.push({a, b, name});
@@ -907,23 +982,43 @@ function dayBlocks(dow){
 }
 const hhmm = m => pad(Math.floor(m/60)%24)+':'+pad(m%60);
 const span = m => m >= 60 ? Math.floor(m/60)+' h'+(m%60 ? ' '+(m%60)+' min' : '') : m+' min';
+function skyArt(t){
+  const up = t >= 420 && t < 1080;
+  const f = up ? (t-420)/660 : ((t-1080+1440)%1440)/780;
+  const x = (1-f)*(1-f)*24 + 2*(1-f)*f*180 + f*f*336, y = (1-f)*(1-f)*112 + 2*(1-f)*f*(-52) + f*f*112;
+  const wave = (yy) => 'M-20 '+yy+' q45 -9 90 0 t90 0 t90 0 t90 0 t90 0 t90 0 V150 H-20Z';
+  const stars = up ? '' : [[40,24],[92,52],[150,18],[214,40],[268,22],[322,56],[118,82],[296,90]].map(([a,b])=>`<circle class="star" cx="${a}" cy="${b}" r="1.3"/>`).join('');
+  return `<svg class="sky-art" viewBox="0 0 360 132" aria-hidden="true">${stars}<path class="arc" d="M24 112 Q180 -52 336 112"/><circle class="orb ${up?'':'moon'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11"/><path class="wave back" d="${wave(108)}"/><path class="wave front" d="${wave(119)}"/></svg>`;
+}
 function renderNow(){
   const now = new Date(), t = now.getHours()*60 + now.getMinutes();
-  const list = dayBlocks(now.getDay()), i = list.findIndex(x => t >= x.a && t < x.b);
+  const tom = new Date(now); tom.setDate(tom.getDate()+1);
+  const list = dayBlocks(now), i = list.findIndex(x => t >= x.a && t < x.b);
   const cur = list[i] || {name:'Tiempo libre', a:t, b:1440};
-  const next = list[i+1] || dayBlocks((now.getDay()+1)%7).find(x => x.name !== cur.name);
+  const next = list[i+1] || dayBlocks(tom).find(x => x.name !== cur.name);
   let end = cur.b;
-  if(cur.b === 1440){ const first = dayBlocks((now.getDay()+1)%7)[0]; if(first && first.name === cur.name) end += first.b; }
-  document.getElementById('now-card').innerHTML = `
+  if(cur.b === 1440){ const first = dayBlocks(tom)[0]; if(first && first.name === cur.name) end += first.b; }
+  const iso = todayISO(), vac = isVac(iso);
+  const left = daysBetween(iso, VAC.start);
+  const title = vac && cur.name === 'Proyecto' ? VAC_PROJECT[iso] : cur.name;
+  const note = vac ? 'De vacaciones hasta el 3 de enero' : (left > 0 && left <= 30 ? (left === 1 ? 'Mañana empiezan tus vacaciones' : 'Faltan '+left+' días para tus vacaciones') : '');
+  const key = vac
+    ? [['#8ec5f5','Mente'],['#ffd083','Proyecto'],['#ff9f86','Película']]
+    : [['#8ec5f5','Trabajo y trayecto'],['#ffd083','Música'],['#ff9f86','Cuerpo y casa']];
+  const card = document.getElementById('now-card');
+  card.className = 'now sky';
+  card.dataset.phase = t >= 330 && t < 480 ? 'dawn' : t >= 480 && t < 1020 ? 'day' : t >= 1020 && t < 1170 ? 'dusk' : 'night';
+  card.innerHTML = `${skyArt(t)}<div class="sky-body">
     <div class="now-when">Ahora, ${hhmm(t)}</div>
-    <div class="now-what">${cur.name}</div>
+    <div class="now-what" ${title.length > 18 ? 'style="font-size:28px"' : ''}>${title}</div>
     <div class="now-next">Quedan ${span(end - t)}${next && next.name !== cur.name ? '. Sigue '+next.name.toLowerCase()+'.' : '.'}</div>
     <div class="band" role="img" aria-label="Tu día de 24 horas">
       ${list.map(x => `<i class="${blockKind(x.name)}" style="flex:${x.b-x.a} 1 0" title="${hhmm(x.a)} ${x.name}"></i>`).join('')}
       <b style="left:${t/14.4}%"></b>
     </div>
     <div class="band-hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-    <div class="band-key"><span style="--c:var(--sage)">Trabajo y trayecto</span><span style="--c:var(--gold)">Música</span><span style="--c:var(--clay)">Cuerpo y casa</span><span style="--c:var(--bg3)">Libre</span></div>`;
+    <div class="band-key">${key.map(([c,n]) => `<span style="--c:${c}">${n}</span>`).join('')}</div>
+    ${note ? `<div class="vac-note">${note}</div>` : ''}</div>`;
 }
 function renderHoy(){
   const gs = activeGoalStats();
@@ -939,10 +1034,11 @@ function dayOfYear(){
 }
 function renderCheckin(){
   const dow = new Date().getDay();
-  const items = [...ROUTINE.reglas.map(r => ({...r, group:'reglas'})), ...dayItems(ROUTINE.deberes, dow).map(h => ({...h, group:'deberes'}))];
+  const day = dayTasks(new Date()), items = [...day.rules, ...day.duties];
   const done = items.filter(it => isDone(it.id+'@'+todayISO(), false)).length;
   document.getElementById('checkin-card').innerHTML = `
     <div class="today-head"><h2>Para hoy</h2><span>${done === items.length ? 'Día completo' : done+' de '+items.length}</span></div>
+    <div class="day-bar"><i style="width:${items.length ? done/items.length*100 : 0}%"></i></div>
     <div class="rituals">${items.map(it => `<button type="button" class="ritual" aria-pressed="${isDone(it.id+'@'+todayISO(), false)}" data-id="${it.id}" data-group="${it.group}" data-name="${esc(it.name)}"><i>${isDone(it.id+'@'+todayISO(), false) ? '✓' : ''}</i><span>${it.name}</span></button>`).join('')}</div>`;
 }
 document.getElementById('checkin-card').addEventListener('click', async e => {
@@ -950,6 +1046,8 @@ document.getElementById('checkin-card').addEventListener('click', async e => {
   haptic(10);
   await toggleRoutine(el.dataset.id+'@'+todayISO(), false, {name:el.dataset.name, category:el.dataset.group, itemId:el.dataset.id, date:todayISO()});
   renderCheckin(); renderRoutineBody();
+  const d = dayTasks(new Date());
+  if([...d.rules, ...d.duties].every(it => isDone(it.id+'@'+todayISO(), false))) burst(document.querySelector('.day-bar'));
 });
 
 /* ============ RENDER: CUERPO ============ */
@@ -1335,11 +1433,11 @@ function libreRow(item){
   </div>`;
 }
 function renderRoutineBody(){
-  const deberesHoy = dayItems(ROUTINE.deberes, activeDay);
+  const deberesHoy = dayTasks(dateForDow(activeDay)).duties;
   const reglasHtml = ROUTINE.reglas.map(r=>routineRow(r,true)).join('');
   const deberesHtml = deberesHoy.map(h=>routineRow(h,false)).join('');
   const libreHtml = ROUTINE.libre.map(libreRow).join('');
-  const sched = SCHEDULE[activeDay] || [];
+  const sched = scheduleFor(dateForDow(activeDay));
   const dateLabel = dateForDow(activeDay).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
 
   document.getElementById('routine-body').innerHTML = `
