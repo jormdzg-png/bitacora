@@ -506,17 +506,7 @@ nav .pill.active::before{content:''; position:absolute; inset:0; z-index:-1; bor
     <button class="btn-sm" style="width:100%; height:44px; font-size:13.5px; margin-top:12px;" onclick="addGasto()">Añadir</button>
   </div>
 
-  <details class="card" id="incluidos" style="padding:12px 16px; margin-top:12px; font-size:13px; color:var(--tx1); line-height:1.7;">
-    <summary style="cursor:pointer; font-weight:600; color:var(--tx0); font-size:13.5px;">Ya está incluido · no lo anotes</summary>
-    <div style="margin-top:10px;">
-      <b>Fijos de la tarjeta ($2,688 al mes):</b><br>
-      Struttin' Jazz Lab $1,800 · Claude $349 · Patreon ~$115 · Amazon ~$129 · Google $99 · iCloud $17 · luz ~$60 · seguro BBVA $119.<br><br>
-      <b>Tampoco entran en tu tope:</b><br>
-      préstamos BBVA y Atrato, el pago de la tarjeta, la mensualidad del dentista, los retiros de tu papá y las quincenas de Sergio y la tuya.<br><br>
-      <b>Sí se anota:</b><br>
-      comida, súper, camión y DiDi, salidas, cooperaciones, regalos e imprevistos, aunque los pagues con la tarjeta.
-    </div>
-  </details>
+  <details class="card" id="incluidos" style="padding:12px 16px; margin-top:12px; font-size:13px; color:var(--tx1); line-height:1.7;"></details>
 
   <div class="section-label">Esta quincena</div>
   <div class="card" style="padding:4px 16px;" id="dinero-list"></div>
@@ -539,6 +529,7 @@ nav .pill.active::before{content:''; position:absolute; inset:0; z-index:-1; bor
     · Hasta el 23 de enero pagas con la tarjeta de crédito; desde el 24 de enero, con débito.<br>
     · El dinero de Joart no se toca: se queda en la cuenta de ahorro.<br>
     · Revisas tus números solo el 15 y el 30, cuando haces oficial tu quincena. El resto del mes, vives dentro de tu tope.<br>
+    · Si te pasas del tope, el exceso se descuenta de la siguiente quincena. Sin culpa, solo aritmética.<br>
     · Si un mes viene flojo, bajas el abono extra a $500. Nada más se mueve.
   </div>
 </div>
@@ -1482,8 +1473,8 @@ function renderPrinciples(){
 // Tope de gasto personal por quincena (comida, súper, gustos, lo que surja). Los fijos, préstamos y dentista van aparte.
 const PLAN_Q = [
   {id:'q01', label:'16–30 nov', start:'2026-11-16', end:'2026-11-30', tope:1500},
-  {id:'q02', label:'1–15 dic',  start:'2026-12-01', end:'2026-12-15', tope:1500},
-  {id:'q03', label:'16–31 dic', start:'2026-12-16', end:'2026-12-31', tope:859},
+  {id:'q02', label:'1–15 dic',  start:'2026-12-01', end:'2026-12-15', tope:1500, nota:'Cerrada: gastaste $2,954 de $1,500 (te pasaste $1,454).'},
+  {id:'q03', label:'16–31 dic', start:'2026-12-16', end:'2026-12-31', tope:346, nota:'Tu tope normal era $1,800. Menos $1,454 que te pasaste del 1–15 dic = $346.'},
   {id:'q04', label:'1–15 ene',  start:'2027-01-01', end:'2027-01-15', tope:2750},
   {id:'q05', label:'16–31 ene', start:'2027-01-16', end:'2027-01-31', tope:2750},
   {id:'q06', label:'1–15 feb',  start:'2027-02-01', end:'2027-02-15', tope:2750},
@@ -1517,6 +1508,53 @@ const KEY_DATES = [
   {date:'2027-01-30', text:'Empieza el abono extra de $1,700 por quincena.'},
   {date:'2027-06-30', text:'Último pago de los préstamos BBVA.'},
 ];
+/* ---- Lo que YA está incluido en el plan (no se anota). Si cambia algo, se cambia aquí. ---- */
+const FIJOS = [
+  {n:"Struttin' Jazz Lab", m:1800, k:['struttin','jazz lab']},
+  {n:'Claude', m:349, k:['claude','anthropic']},
+  {n:'Patreon', m:115, k:['patreon']},
+  {n:'Amazon', m:129, k:['amazon','prime']},
+  {n:'Google', m:99, k:['google']},
+  {n:'iCloud', m:17, k:['icloud','apple']},
+  {n:'Luz', m:60, k:['luz','cfe']},
+  {n:'Seguro BBVA', m:119, k:['seguro','seguros']},
+];
+const FIJOS_TOTAL = FIJOS.reduce((a,f) => a + f.m, 0);
+const FUERA_TOPE = [
+  {n:'Préstamos BBVA', d:'$555 cada 15 y 30', k:['prestamo','prestamos']},
+  {n:'Atrato', d:'$488.72, 15 dic y 15 ene', k:['atrato']},
+  {n:'Pago de la tarjeta de crédito', d:'completa, cada 23', k:['tarjeta','tdc','pago tarjeta']},
+  {n:'Dentista', d:'mensualidad de $2,200 desde el 15 ene', k:['dentista','dentist','resina','resinas','periodoncia']},
+  {n:'Retiros de tu papá', d:'es dinero de Joart', k:['retiro','retiros','mi papa']},
+  {n:'Sergio, Daniela y tu quincena', d:'se pagan del dinero de Joart', k:['sergio','daniela','quincena','nomina']},
+];
+const norm = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const hasKey = (text, keys) => keys.some(k => (' '+text+' ').includes(' '+k+' '));
+function buscaIncluido(note, amount){
+  const t = norm(note);
+  if(t){
+    const f = FIJOS.find(x => hasKey(t, x.k));
+    if(f) return {n:f.n, d:money(f.m)+' al mes, va en tus fijos de la tarjeta'};
+    const o = FUERA_TOPE.find(x => hasKey(t, x.k));
+    if(o) return {n:o.n, d:o.d+'. No cuenta contra tu tope'};
+    return null;
+  }
+  const f = FIJOS.find(x => Math.round(x.m) === Math.round(amount));
+  return f ? {n:f.n+' (el monto coincide)', d:money(f.m)+' al mes, va en tus fijos de la tarjeta'} : null;
+}
+function renderIncluidos(){
+  const el = document.getElementById('incluidos'); if(!el) return;
+  el.innerHTML = `<summary style="cursor:pointer; font-weight:600; color:var(--tx0); font-size:13.5px;">Ya está incluido · no lo anotes</summary>
+    <div style="margin-top:10px;">
+      <b>Fijos de la tarjeta (${money(FIJOS_TOTAL)} al mes):</b><br>
+      ${FIJOS.map(f => esc(f.n)+' <b>'+money(f.m)+'</b>').join('<br>')}<br><br>
+      <b>Tampoco entran en tu tope:</b><br>
+      ${FUERA_TOPE.map(o => esc(o.n)+' <span style="color:var(--tx2)">· '+esc(o.d)+'</span>').join('<br>')}<br><br>
+      <b>Sí se anota:</b><br>
+      comida, súper, camión y DiDi, salidas, cooperaciones, regalos e imprevistos, aunque los pagues con la tarjeta.<br><br>
+      <span style="color:var(--tx2)">Si anotas uno de los de arriba por error, la app te avisa.</span>
+    </div>`;
+}
 const GASTO_CATS = {comida:['Comida','var(--sage)'], super:['Súper','var(--sky)'], gusto:['Gusto','var(--lav)'], transporte:['Transporte','var(--gold)'], otro:['Otro','var(--clay)']};
 const BELL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v3.5L4.5 15v1h15v-1L18 12.5V9a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
 let COLA = [];            // eventos de gasto pendientes de enviar a la hoja
@@ -1535,6 +1573,7 @@ async function loadDinero(){
   try{ const r = await window.storage.get('dinero-gastos'); GASTOS = r ? JSON.parse(r.value) : []; }catch(e){ GASTOS = []; }
   try{ const r = await window.storage.get('dinero-topes'); TOPES_OVERRIDE = r ? JSON.parse(r.value) : {}; }catch(e){ TOPES_OVERRIDE = {}; }
   await seedGastosDic();
+  await seedGastosDic2();
 }
 // Gastos del 1–12 dic que ya estaban en la hoja y no en este aparato. Se cargan una sola vez y no se reenvían a la hoja.
 const SEED_GASTOS_DIC = [
@@ -1556,6 +1595,18 @@ async function seedGastosDic(){
       GASTOS.push({id:'seed-dic-'+i, iso:r[0], ts:isoToDate(r[0]).getTime()+i, amount:r[2], cat:r[1], note:r[3]});
     });
     await window.storage.set('dinero-seed-dic1', '1');
+    await saveDinero();
+  }catch(e){}
+}
+// 13 dic: cuadro para pintar de mamá ($149), ya anotado en la hoja. Se carga una sola vez y no se reenvía.
+// También quita cualquier tope manual viejo de 16–31 dic para que valga el tope calculado.
+async function seedGastosDic2(){
+  try{
+    const f = await window.storage.get('dinero-seed-dic2');
+    if(f) return;
+    GASTOS.push({id:'seed-dic2-0', iso:'2026-12-13', ts:isoToDate('2026-12-13').getTime(), amount:149, cat:'otro', note:'Cuadro para pintar (para mamá)'});
+    delete TOPES_OVERRIDE['q03'];
+    await window.storage.set('dinero-seed-dic2', '1');
     await saveDinero();
   }catch(e){}
 }
@@ -1634,6 +1685,7 @@ function renderDineroHero(){
         </div>
       </div>
       <div class="money-cap" style="margin-top:12px;">Tope ${money(s.tope)}<span class="edit-tope" onclick="editTope()" title="Ajustar tope">✎</span></div>
+      ${q.nota ? `<div class="money-sub" style="font-size:12px; margin-top:6px;">${q.nota}</div>` : ''}
       <div class="money-sub">${perDay}${s.msg}</div>
       ${ended ? '' : `<div class="pay-chip">Hoy pagas con: ${pay}</div>`}
       ${syncChipHTML()}
@@ -1759,7 +1811,7 @@ function renderNotasList(){
   document.getElementById('notas-list').innerHTML = Object.keys(freq).sort((a,b) => freq[b]-freq[a]).slice(0,12).map(n => '<option value="'+esc(n)+'">').join('');
 }
 function renderDinero(){
-  renderDineroHero(); renderDineroList(); renderDineroInsights(); renderDineroFechas(); renderDineroDeuda(); renderDineroQuincenas(); renderNotasList(); updateAlertBadge();
+  renderIncluidos(); renderDineroHero(); renderDineroList(); renderDineroInsights(); renderDineroFechas(); renderDineroDeuda(); renderDineroQuincenas(); renderNotasList(); updateAlertBadge();
 }
 
 /* ---- sync con tu hoja (cola con reintento: si no hay red, se envía después) ---- */
@@ -1791,6 +1843,12 @@ async function addGasto(){
   const inp = document.getElementById('gasto-monto');
   const amount = parseFloat(inp.value);
   if(!(amount > 0)){ showToast('Escribe el monto del gasto', 'warn'); inp.focus(); return; }
+  const nota0 = document.getElementById('gasto-nota').value.trim();
+  const hit = buscaIncluido(nota0, amount);
+  if(hit){
+    const seguir = confirm('Eso ya está incluido en tu plan: '+hit.n+'.\n'+hit.d+'.\n\nNo hace falta anotarlo. ¿Lo anoto de todos modos?');
+    if(!seguir){ inp.value = ''; document.getElementById('gasto-nota').value = ''; showToast('Listo, no lo anoté. Ya estaba incluido.', 'ok'); return; }
+  }
   const before = moneyState(currentQ());
   const back = parseInt(document.getElementById('gasto-dia').value) || 0;
   const d = new Date(); d.setDate(d.getDate() - back);
