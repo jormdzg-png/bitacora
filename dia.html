@@ -550,8 +550,8 @@ nav .pill.active::before{content:''; position:absolute; inset:0; z-index:-1; bor
   <div class="section-label">Ejercicio</div>
   <div class="card" id="cuerpo-ejercicio"></div>
 
-  <div class="section-label">Guitarra / teoría</div>
-  <div class="card">
+  <div class="section-label" id="cuerpo-guitarra-label">Guitarra / teoría</div>
+  <div class="card" id="cuerpo-guitarra">
     <div class="body-row">
       <span class="body-label">Sesión de estudio</span>
       <button class="body-toggle" id="btn-guitarra-sesion">No</button>
@@ -594,6 +594,7 @@ nav .pill.active::before{content:''; position:absolute; inset:0; z-index:-1; bor
   <div class="card" style="font-size:13px; color:var(--tx1); line-height:1.65;">
     Periodo de 5 semanas, seguido de una semana completa de descanso. Postura firme. Sin pantallas 1h antes de dormir / 30min después de despertar. Dormir 8h.
   </div>
+  <details class="card" id="plan-anio" style="padding:12px 16px; margin-top:12px; font-size:13px; color:var(--tx1); line-height:1.6;"></details>
   <div class="section-label">Día</div>
   <div class="week-tabs" id="week-tabs"></div>
   <div id="routine-body"></div>
@@ -919,6 +920,51 @@ function ringSVG(pct, color){
 }
 function dayItems(list, dow){ return list.filter(it => it.days.includes(dow)); }
 
+/* ---- plan del año: bloques de 5 semanas + 1 de descanso (semanas dom–sáb) ---- */
+const PLAN_ANIO = [
+  {k:'b', name:'Bloque actual · semana extra', start:'2026-12-13', end:'2026-12-19', weeks:'semana 6 de 6'},
+  {k:'d', name:'Descanso de fin de año', start:'2026-12-20', end:'2027-01-02'},
+  {k:'b', name:'Bloque 1', start:'2027-01-03', end:'2027-02-13'},
+  {k:'d', name:'Descanso', start:'2027-02-14', end:'2027-02-20'},
+  {k:'b', name:'Bloque 2', start:'2027-02-21', end:'2027-03-27'},
+  {k:'d', name:'Descanso', start:'2027-03-28', end:'2027-04-03'},
+  {k:'b', name:'Bloque 3', start:'2027-04-04', end:'2027-05-08'},
+  {k:'d', name:'Descanso', start:'2027-05-09', end:'2027-05-15'},
+  {k:'b', name:'Bloque 4', start:'2027-05-16', end:'2027-06-19'},
+  {k:'d', name:'Descanso previo al checkpoint', start:'2027-06-20', end:'2027-06-26'},
+  {k:'b', name:'Bloque 5 · empieza con el checkpoint', start:'2027-06-27', end:'2027-08-07'},
+  {k:'d', name:'Descanso', start:'2027-08-08', end:'2027-08-14'},
+  {k:'b', name:'Bloque 6', start:'2027-08-15', end:'2027-09-18'},
+  {k:'d', name:'Descanso', start:'2027-09-19', end:'2027-09-25'},
+  {k:'b', name:'Bloque 7', start:'2027-09-26', end:'2027-10-30'},
+  {k:'d', name:'Descanso', start:'2027-10-31', end:'2027-11-06'},
+  {k:'b', name:'Bloque 8', start:'2027-11-07', end:'2027-12-18'},
+  {k:'d', name:'Descanso de fin de año', start:'2027-12-19', end:'2028-01-01'},
+];
+const planOf = iso => PLAN_ANIO.find(x => iso >= x.start && iso <= x.end) || null;
+const isRest = iso => { const x = planOf(iso); return !!x && x.k === 'd'; };
+function planNote(iso){
+  const x = planOf(iso); if(!x) return '';
+  if(x.k === 'd') return 'Semana de descanso · sin ejercicio ni guitarra';
+  if(x.weeks) return 'Bloque actual · '+x.weeks;
+  const wk = Math.floor(daysBetween(x.start, iso) / 7) + 1, tot = Math.round((daysBetween(x.start, x.end) + 1) / 7);
+  return x.name+' · semana '+wk+' de '+tot;
+}
+function renderPlanAnio(){
+  const el = document.getElementById('plan-anio'); if(!el) return;
+  const t = todayISO();
+  const fmt = iso => shortDate(iso);
+  el.innerHTML = `<summary style="cursor:pointer; font-weight:600; color:var(--tx0); font-size:13.5px;">Plan del año · bloques y descansos</summary>
+    <div style="margin-top:10px;">
+    ${PLAN_ANIO.filter(x => x.end >= t).map(x => {
+      const now = t >= x.start && t <= x.end;
+      return `<div style="padding:5px 0; ${now?'color:var(--tx0); font-weight:600;':''}">${x.k==='d'?'☾ ':'● '}${esc(x.name)} <span style="color:var(--tx2); font-weight:400;">· ${fmt(x.start)} – ${fmt(x.end)}${x.weeks?' · '+x.weeks:''}</span></div>`;
+    }).join('')}
+    <div style="padding-top:8px; color:var(--tx2);">Checkpoint de mitad de año: domingo 27 de junio, llegando de una semana de descanso.<br>
+    En semanas de descanso no hay ejercicio ni guitarra. Siguen: trabajo, ensamble, meditación, michis, limpieza, agua, redes, sueño y alimentación.</div>
+    </div>`;
+}
+
 /* ---- modo vacaciones: 24 dic 2026 al 3 ene 2027 ---- */
 const VAC = {start:'2026-12-24', end:'2027-01-03'};
 const VAC_PROJECT = {
@@ -938,7 +984,10 @@ const VAC_ITEMS = [
 const isVac = iso => iso >= VAC.start && iso <= VAC.end;
 function scheduleFor(date){
   const iso = isoOf(date);
-  if(!isVac(iso)) return SCHEDULE[date.getDay()] || [];
+  if(!isVac(iso)){
+    const base = SCHEDULE[date.getDay()] || [];
+    return isRest(iso) ? base.map(l => l.replace(/ (Guitarra|Ejercicio)$/, ' Tiempo libre')) : base;
+  }
   const wake = iso === '2027-01-03' ? '08:30' : iso === '2027-01-02' ? '09:00' : '09:30';
   const night = iso === '2027-01-02' ? '00:00' : '00:30';
   const rise = iso === '2027-01-03' ? '00:00' : night;
@@ -953,6 +1002,7 @@ function dayTasks(date){
   const rules = ROUTINE.reglas.map(r => ({...r, group:'reglas'}));
   let duties = dayItems(ROUTINE.deberes, date.getDay());
   const iso = isoOf(date);
+  if(!isVac(iso) && isRest(iso)) duties = duties.filter(d => !['h-guitarra','h-ejercicio'].includes(d.id));
   if(isVac(iso)){
     duties = duties.filter(d => !['h-guitarra','h-ejercicio'].includes(d.id)).concat(VAC_ITEMS);
     if(VAC_PROJECT[iso]) duties = duties.concat({id:'v-proyecto', name:VAC_PROJECT[iso]});
@@ -992,7 +1042,8 @@ function renderNow(){
   const iso = todayISO(), vac = isVac(iso);
   const left = daysBetween(iso, VAC.start);
   const title = vac && cur.name === 'Proyecto' ? VAC_PROJECT[iso] : cur.name;
-  const note = vac ? 'De vacaciones hasta el 3 de enero' : (left > 0 && left <= 30 ? (left === 1 ? 'Mañana empiezan tus vacaciones' : 'Faltan '+left+' días para tus vacaciones') : '');
+  const vacCount = left > 0 && left <= 30 ? (left === 1 ? 'Mañana empiezan tus vacaciones' : 'Faltan '+left+' días para tus vacaciones') : '';
+  const note = vac ? 'De vacaciones hasta el 3 de enero' : [planNote(iso), left > 0 && left <= 10 ? vacCount : ''].filter(Boolean).join(' · ');
   const key = vac
     ? [['#8ec5f5','Mente'],['#ffd083','Proyecto'],['#ff9f86','Película']]
     : [['#8ec5f5','Trabajo y trayecto'],['#ffd083','Música'],['#ff9f86','Cuerpo y casa']];
@@ -1063,7 +1114,12 @@ function renderCuerpo(){
 
   const dow = new Date().getDay();
   const exCard = document.getElementById('cuerpo-ejercicio');
-  if(EXERCISE_DAYS.indexOf(dow) === -1){
+  const rest = isRest(todayISO()) || isVac(todayISO());
+  const gc = document.getElementById('cuerpo-guitarra'); if(gc) gc.style.display = rest ? 'none' : '';
+  const gl = document.getElementById('cuerpo-guitarra-label'); if(gl) gl.style.display = rest ? 'none' : '';
+  if(rest){
+    exCard.innerHTML = `<div class="empty-hint">Semana de descanso. Hoy no hay ejercicio ni guitarra, y eso es parte del plan.</div>`;
+  } else if(EXERCISE_DAYS.indexOf(dow) === -1){
     exCard.innerHTML = `<div class="empty-hint">Descanso hoy — domingo, martes y jueves toca.</div>`;
   } else {
     exCard.innerHTML = EXERCISES.map(ex=>`
@@ -1424,6 +1480,7 @@ function libreRow(item){
   </div>`;
 }
 function renderRoutineBody(){
+  renderPlanAnio();
   const deberesHoy = dayTasks(dateForDow(activeDay)).duties;
   const reglasHtml = ROUTINE.reglas.map(r=>routineRow(r,true)).join('');
   const deberesHtml = deberesHoy.map(h=>routineRow(h,false)).join('');
