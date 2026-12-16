@@ -923,23 +923,23 @@ function dayItems(list, dow){ return list.filter(it => it.days.includes(dow)); }
 /* ---- plan del año: bloques de 5 semanas + 1 de descanso (semanas dom–sáb) ---- */
 const PLAN_ANIO = [
   {k:'b', name:'Bloque actual · semana extra', start:'2026-12-13', end:'2026-12-19', weeks:'semana 6 de 6'},
-  {k:'d', name:'Descanso de fin de año', start:'2026-12-20', end:'2027-01-02'},
+  {k:'d', name:'Descanso de fin de año (2 semanas)', start:'2026-12-20', end:'2027-01-02'},
   {k:'b', name:'Bloque 1', start:'2027-01-03', end:'2027-02-06'},
   {k:'d', name:'Descanso', start:'2027-02-07', end:'2027-02-13'},
   {k:'b', name:'Bloque 2', start:'2027-02-14', end:'2027-03-20'},
-  {k:'d', name:'Descanso', start:'2027-03-21', end:'2027-03-27'},
-  {k:'b', name:'Bloque 3', start:'2027-03-28', end:'2027-05-01'},
-  {k:'d', name:'Descanso', start:'2027-05-02', end:'2027-05-08'},
-  {k:'b', name:'Bloque 4', start:'2027-05-09', end:'2027-06-12'},
-  {k:'d', name:'Descanso previo al checkpoint (2 semanas)', start:'2027-06-13', end:'2027-06-26'},
-  {k:'b', name:'Bloque 5 · empieza con el checkpoint', start:'2027-06-27', end:'2027-07-31'},
-  {k:'d', name:'Descanso (2 semanas)', start:'2027-08-01', end:'2027-08-14'},
+  {k:'d', name:'Descanso (2 semanas)', start:'2027-03-21', end:'2027-04-03'},
+  {k:'b', name:'Bloque 3', start:'2027-04-04', end:'2027-05-08'},
+  {k:'d', name:'Descanso', start:'2027-05-09', end:'2027-05-15'},
+  {k:'b', name:'Bloque 4', start:'2027-05-16', end:'2027-06-19'},
+  {k:'d', name:'Descanso y checkpoint del 27 jun (2 semanas)', start:'2027-06-20', end:'2027-07-03'},
+  {k:'b', name:'Bloque 5', start:'2027-07-04', end:'2027-08-07'},
+  {k:'d', name:'Descanso', start:'2027-08-08', end:'2027-08-14'},
   {k:'b', name:'Bloque 6', start:'2027-08-15', end:'2027-09-18'},
   {k:'d', name:'Descanso (2 semanas)', start:'2027-09-19', end:'2027-10-02'},
   {k:'b', name:'Bloque 7', start:'2027-10-03', end:'2027-11-06'},
   {k:'d', name:'Descanso', start:'2027-11-07', end:'2027-11-13'},
   {k:'b', name:'Bloque 8', start:'2027-11-14', end:'2027-12-18'},
-  {k:'d', name:'Descanso de fin de año', start:'2027-12-19', end:'2028-01-01'},
+  {k:'d', name:'Descanso de fin de año (2 semanas)', start:'2027-12-19', end:'2028-01-01'},
 ];
 const planOf = iso => PLAN_ANIO.find(x => iso >= x.start && iso <= x.end) || null;
 const isRest = iso => { const x = planOf(iso); return !!x && x.k === 'd'; };
