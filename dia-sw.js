@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dia-v8';
+const CACHE_NAME = 'dia-v9';
 const ASSETS = ['./dia.html', './dia-font.woff2'];
 
 self.addEventListener('install', (event) => {
