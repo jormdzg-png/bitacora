@@ -503,7 +503,8 @@ nav .pill.active::before{content:''; position:absolute; inset:0; z-index:-1; bor
       <input id="gasto-nota" class="note-input" type="text" placeholder="¿Qué fue? (tacos, súper…)" list="notas-list" autocomplete="off"><datalist id="notas-list"></datalist>
       <select id="gasto-dia" class="day-select" aria-label="Día del gasto"><option value="0">Hoy</option><option value="1">Ayer</option></select>
     </div>
-    <button class="btn-sm" style="width:100%; height:44px; font-size:13.5px; margin-top:12px;" onclick="addGasto()">Añadir</button>
+    <button class="btn-sm" style="width:100%; height:44px; font-size:13.5px; margin-top:12px;" onclick="addGasto()">Añadir gasto</button>
+    <button class="btn-sm ghost" style="width:100%; height:40px; font-size:13px; margin-top:8px;" onclick="addGasto('in')">Sumar ingreso extra (mamá, Cuarto Vivo…)</button>
   </div>
 
   <details class="card" id="incluidos" style="padding:12px 16px; margin-top:12px; font-size:13px; color:var(--tx1); line-height:1.7;"></details>
@@ -529,6 +530,8 @@ nav .pill.active::before{content:''; position:absolute; inset:0; z-index:-1; bor
     · Hasta el 23 de enero pagas con la tarjeta de crédito; desde el 24 de enero, con débito.<br>
     · El dinero de Joart no se toca: se queda en la cuenta de ahorro.<br>
     · Revisas tus números solo el 15 y el 30, cuando haces oficial tu quincena. El resto del mes, vives dentro de tu tope.<br>
+    · Lo que no gastes en una quincena se reparte en partes iguales entre las quincenas que faltan, y sube tu margen.<br>
+    · Si te llega dinero extra (mamá, Cuarto Vivo), lo sumas con «Sumar ingreso extra» y cuenta para tu tope.<br>
     · Si te pasas del tope, el exceso se descuenta de la siguiente quincena. Sin culpa, solo aritmética.<br>
     · Si un mes viene flojo, bajas el abono extra a $500. Nada más se mueve.
   </div>
@@ -1613,7 +1616,7 @@ function renderIncluidos(){
       <span style="color:var(--tx2)">Si anotas uno de los de arriba por error, la app te avisa.</span>
     </div>`;
 }
-const GASTO_CATS = {comida:['Comida','var(--sage)'], super:['Súper','var(--sky)'], gusto:['Gusto','var(--lav)'], transporte:['Transporte','var(--gold)'], otro:['Otro','var(--clay)']};
+const GASTO_CATS = {comida:['Comida','var(--sage)'], super:['Súper','var(--sky)'], gusto:['Gusto','var(--lav)'], transporte:['Transporte','var(--gold)'], otro:['Otro','var(--clay)'], ingreso:['Ingreso extra','var(--sage)']};
 const BELL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v3.5L4.5 15v1h15v-1L18 12.5V9a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
 let COLA = [];            // eventos de gasto pendientes de enviar a la hoja
 let GASTOS = [];          // [{id, iso, ts, amount, cat, note}]
@@ -1681,7 +1684,36 @@ function currentQ(){
   return PLAN_Q.find(q => t >= q.start && t <= q.end) || PLAN_Q[PLAN_Q.length-1];
 }
 const topeOf = q => (TOPES_OVERRIDE[q.id] !== undefined ? TOPES_OVERRIDE[q.id] : q.tope);
-const spentIn = q => GASTOS.filter(g => g.iso >= q.start && g.iso <= q.end).reduce((s,g) => s + g.amount, 0);
+const spentIn = q => GASTOS.filter(g => !g.inc && g.iso >= q.start && g.iso <= q.end).reduce((s,g) => s + g.amount, 0);
+const incomeIn = q => GASTOS.filter(g => g.inc && g.iso >= q.start && g.iso <= q.end).reduce((s,g) => s + g.amount, 0);
+/* Tope efectivo = tope base + ingresos extra + lo que sobró antes (repartido en partes iguales entre las quincenas que faltan)
+   − el exceso de la quincena anterior (se descuenta solo de la siguiente). Se cuenta desde 16–31 dic; antes ya iba ajustado a mano. */
+const ROLL_FROM = 'q03';
+function budgetFor(q){
+  const t = todayISO(), from = PLAN_Q.findIndex(x => x.id === ROLL_FROM), share = PLAN_Q.map(() => 0);
+  let prevOver = 0, out = null;
+  for(let i = 0; i < PLAN_Q.length; i++){
+    const p = PLAN_Q[i], base = topeOf(p), inc = incomeIn(p);
+    const sh = i > from ? share[i] : 0, ov = i > from ? prevOver : 0;
+    const eff = base + inc + sh - ov;
+    if(p.id === q.id) out = {base, inc, share:sh, over:ov, eff};
+    prevOver = 0;
+    if(i >= from && p.end < t){
+      const left = eff - spentIn(p), n = PLAN_Q.length - 1 - i;
+      if(left > 0){ if(n > 0) for(let k = i + 1; k < PLAN_Q.length; k++) share[k] += left / n; }
+      else prevOver = -left;
+    }
+  }
+  return out;
+}
+const tipOf = q => budgetFor(q).eff;
+function partsText(b){
+  const a = [];
+  if(b.share > 0.5) a.push('+'+money(b.share)+' que te sobró antes');
+  if(b.over > 0.5) a.push('−'+money(b.over)+' por el exceso anterior');
+  if(b.inc > 0.5) a.push('+'+money(b.inc)+' de ingreso extra');
+  return a.length ? 'Base '+money(b.base)+' '+a.join(' · ') : '';
+}
 function daysLeft(q){
   const t = todayISO();
   if(t < q.start) return daysBetween(q.start, q.end) + 1;
@@ -1689,8 +1721,8 @@ function daysLeft(q){
   return daysBetween(t, q.end) + 1;
 }
 function moneyState(q){
-  const tope = topeOf(q), spent = spentIn(q), left = tope - spent;
-  const pct = tope ? spent / tope : 0;
+  const bd = budgetFor(q), tope = bd.eff, spent = spentIn(q), left = tope - spent;
+  const pct = tope > 0 ? spent / tope : (spent > 0 ? 1 : 0);
   const dl = Math.max(daysLeft(q), 1);
   let level = 'ok', color = 'var(--sage)', msg = 'Vas bien. Lo que no gastes se va directo a tu colchón.';
   if(left < 0){
@@ -1700,7 +1732,7 @@ function moneyState(q){
     level = 'low'; color = 'var(--gold)';
     msg = 'Te queda poco: '+money(left)+' para '+dl+' día'+(dl>1?'s':'')+'. Con calma, tú puedes.';
   }
-  return {tope, spent, left, pct, dl, level, color, msg};
+  return {tope, spent, left, pct, dl, level, color, msg, parts:partsText(bd)};
 }
 
 let LAST_LEFT = null;
@@ -1743,6 +1775,7 @@ function renderDineroHero(){
         </div>
       </div>
       <div class="money-cap" style="margin-top:12px;">Tope ${money(s.tope)}<span class="edit-tope" onclick="editTope()" title="Ajustar tope">✎</span></div>
+      ${s.parts ? `<div class="money-sub" style="font-size:12px; margin-top:4px;">${s.parts}</div>` : ''}
       ${q.nota ? `<div class="money-sub" style="font-size:12px; margin-top:6px;">${q.nota}</div>` : ''}
       <div class="money-sub">${perDay}${s.msg}</div>
       ${ended ? '' : `<div class="pay-chip">Hoy pagas con: ${pay}</div>`}
@@ -1767,7 +1800,7 @@ function renderDineroList(){
     return `<div class="exp-row">
       <span class="exp-dot" style="background:${c[1]}"></span>
       <div class="exp-main"><div class="exp-name">${esc(g.note || c[0])}</div><div class="exp-meta">${d} · ${c[0]}</div></div>
-      <span class="exp-amt">${money2(g.amount)}</span>
+      <span class="exp-amt" ${g.inc?'style="color:var(--sage)"':''}>${g.inc?'+':''}${money2(g.amount)}</span>
       <span class="exp-del" data-del="${g.id}" title="Borrar">✕</span>
     </div>`;
   }).join('');
@@ -1801,9 +1834,9 @@ function renderDineroDeuda(){
 function renderDineroQuincenas(){
   const cur = currentQ(), t = todayISO();
   document.getElementById('dinero-quincenas').innerHTML = PLAN_Q.map(q => {
-    const tope = topeOf(q), started = t >= q.start, spent = started ? spentIn(q) : 0;
-    const pct = tope ? Math.min(100, spent / tope * 100) : 0;
-    const col = spent > tope ? 'var(--clay)' : (spent / tope >= 0.75 ? 'var(--gold)' : 'var(--sage)');
+    const tope = tipOf(q), started = t >= q.start, spent = started ? spentIn(q) : 0;
+    const pct = tope > 0 ? Math.min(100, spent / tope * 100) : 0;
+    const col = spent > tope ? 'var(--clay)' : (tope > 0 && spent / tope >= 0.75 ? 'var(--gold)' : 'var(--sage)');
     return `<div class="q-row ${q.id===cur.id?'cur':''}">
       <div class="q-label">${q.label}</div>
       <div class="q-bar"><div class="pbar"><div class="pbar-fill" style="width:${pct}%; background:${col};"></div></div></div>
@@ -1833,7 +1866,7 @@ function updateAlertBadge(){
 }
 function renderDineroInsights(){
   const q = currentQ(), t = todayISO(), s = moneyState(q);
-  const items = GASTOS.filter(g => g.iso >= q.start && g.iso <= q.end);
+  const items = GASTOS.filter(g => !g.inc && g.iso >= q.start && g.iso <= q.end);
   const total = daysBetween(q.start, q.end) + 1;
   const elapsed = Math.min(total, Math.max(0, daysBetween(q.start, t) + 1));
   let proj = '';
@@ -1850,7 +1883,7 @@ function renderDineroInsights(){
   // últimos 7 días
   const days = [];
   for(let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
-  const sums = days.map(d => GASTOS.filter(g => g.iso === isoOf(d)).reduce((a,g) => a + g.amount, 0));
+  const sums = days.map(d => GASTOS.filter(g => !g.inc && g.iso === isoOf(d)).reduce((a,g) => a + g.amount, 0));
   const mx = Math.max(...sums, 1);
   const L = ['D','L','M','M','J','V','S'];
   const bars = days.map((d,i) => `<div class="wb ${i===6?'today':''}" title="${money(sums[i])}"><i style="height:${Math.max(3, sums[i]/mx*100)}%"></i><span>${L[d.getDay()]}</span></div>`).join('');
@@ -1865,7 +1898,7 @@ function renderDineroInsights(){
 }
 function renderNotasList(){
   const freq = {};
-  GASTOS.forEach(g => { if(g.note) freq[g.note] = (freq[g.note]||0) + 1; });
+  GASTOS.forEach(g => { if(g.note && !g.inc) freq[g.note] = (freq[g.note]||0) + 1; });
   document.getElementById('notas-list').innerHTML = Object.keys(freq).sort((a,b) => freq[b]-freq[a]).slice(0,12).map(n => '<option value="'+esc(n)+'">').join('');
 }
 function renderDinero(){
@@ -1891,18 +1924,19 @@ async function flushCola(){
 }
 function enqueueGasto(op, g){
   const q = currentQ(), s = moneyState(q);
-  COLA.push({kind:'gasto', op, id:g.id, fecha:g.iso, categoria:(GASTO_CATS[g.cat]||GASTO_CATS.otro)[0], monto:g.amount, nota:g.note||'',
+  COLA.push({kind:'gasto', op, id:g.id, fecha:g.iso, categoria:g.inc ? 'Ingreso extra' : (GASTO_CATS[g.cat]||GASTO_CATS.otro)[0], monto:g.inc ? -g.amount : g.amount, nota:g.note||'',
     quincena:q.label, tope:s.tope, restante:s.left, ts:Date.now()});
   saveCola(); flushCola();
 }
 window.addEventListener('online', flushCola);
 
-async function addGasto(){
+async function addGasto(kind){
+  const inc = kind === 'in';
   const inp = document.getElementById('gasto-monto');
   const amount = parseFloat(inp.value);
   if(!(amount > 0)){ showToast('Escribe el monto del gasto', 'warn'); inp.focus(); return; }
   const nota0 = document.getElementById('gasto-nota').value.trim();
-  const hit = buscaIncluido(nota0, amount);
+  const hit = inc ? null : buscaIncluido(nota0, amount);
   if(hit){
     const seguir = confirm('Eso ya está incluido en tu plan: '+hit.n+'.\n'+hit.d+'.\n\nNo hace falta anotarlo. ¿Lo anoto de todos modos?');
     if(!seguir){ inp.value = ''; document.getElementById('gasto-nota').value = ''; showToast('Listo, no lo anoté. Ya estaba incluido.', 'ok'); return; }
@@ -1910,8 +1944,9 @@ async function addGasto(){
   const before = moneyState(currentQ());
   const back = parseInt(document.getElementById('gasto-dia').value) || 0;
   const d = new Date(); d.setDate(d.getDate() - back);
-  const g = {id:'g'+Date.now(), iso:isoOf(d), ts:Date.now(), amount, cat:selectedCat,
+  const g = {id:'g'+Date.now(), iso:isoOf(d), ts:Date.now(), amount, cat:inc ? 'ingreso' : selectedCat,
     note:document.getElementById('gasto-nota').value.trim()};
+  if(inc) g.inc = true;
   GASTOS.push(g);
   await saveDinero();
   inp.value = ''; document.getElementById('gasto-nota').value = ''; document.getElementById('gasto-dia').value = '0';
@@ -1919,7 +1954,8 @@ async function addGasto(){
   enqueueGasto('add', g);
   const s = moneyState(currentQ());
   const vib = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
-  if(s.level === 'over' && before.level !== 'over'){ vib([40,60,40]); showToast('Llegaste al tope de la quincena. Respira: ajustamos en la siguiente.', 'warn'); }
+  if(inc){ vib(12); showToast('Sumado · ahora te quedan '+money(s.left), 'ok'); }
+  else if(s.level === 'over' && before.level !== 'over'){ vib([40,60,40]); showToast('Llegaste al tope de la quincena. Respira: ajustamos en la siguiente.', 'warn'); }
   else if(s.level === 'low' && before.level === 'ok'){ vib([25,50,25]); showToast('Te queda poco: '+money(s.left)+' para '+s.dl+' días', 'warn'); }
   else if(s.left >= 0){ vib(12); showToast('Anotado · te quedan '+money(s.left), 'ok'); }
   else { showToast('Anotado · pasaste el tope por '+money(-s.left), 'warn'); }
@@ -1933,7 +1969,7 @@ async function delGasto(id){
 }
 async function editTope(){
   const q = currentQ();
-  const v = prompt('Tope de gasto para la quincena '+q.label+':', topeOf(q));
+  const v = prompt('Tope BASE de la quincena '+q.label+' (sin ingresos extra ni lo que se arrastra):', topeOf(q));
   if(v === null) return;
   const n = parseFloat(String(v).replace(/[$,\s]/g, ''));
   if(!(n > 0)) return;
