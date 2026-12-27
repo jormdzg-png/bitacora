@@ -113,9 +113,9 @@ main{max-width:100%; padding:22px; position:relative; z-index:1;}
 .tl-year-title{font-family:var(--serif); font-size:21px; display:flex; align-items:baseline; gap:10px;}
 .tl-year-badge{font-size:11px; font-family:var(--mono); color:var(--tx2); background:var(--bg2); padding:3px 9px; border-radius:12px;}
 .tl-chevron{transition:transform .3s cubic-bezier(.4,0,.2,1); color:var(--tx2); font-size:12px;}
-.tl-year.open .tl-chevron{transform:rotate(90deg);}
+.tl-year.open > .tl-year-head > .tl-chevron{transform:rotate(90deg);}
 .tl-body{display:none; padding:2px 2px 20px;}
-.tl-year.open .tl-body{display:block;}
+.tl-year.open > .tl-body{display:block;}
 
 .goal-row{display:flex; align-items:flex-start; gap:13px; padding:12px 4px; border-bottom:1px solid var(--line); cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent;}
 .goal-row:last-child{border-bottom:none;}
@@ -286,6 +286,14 @@ input[type=text]{min-height:auto;}
 .goal-row.cancelled .goal-text{color:var(--tx2); text-decoration:line-through; text-decoration-color:var(--line2);}
 .goal-row.cancelled .goal-check{border-style:dashed; color:var(--tx2); background:none;}
 .cancel-tag{display:inline-block; margin-top:4px; font-size:9.5px; letter-spacing:.6px; text-transform:uppercase; color:var(--clay); background:var(--clay-dim); padding:2px 8px; border-radius:10px;}
+.goal-row.missed{cursor:default;}
+.goal-row.missed .goal-text{color:var(--tx1);}
+.goal-row.missed .goal-check{border-color:var(--lav); color:var(--lav); background:var(--lav-dim);}
+.missed-tag{display:inline-block; margin-top:4px; font-size:11px; color:var(--lav); background:var(--lav-dim); padding:2px 8px; border-radius:10px;}
+.goal-row.editing{flex-wrap:wrap;}
+.goal-row.editing .goal-main{flex:1 1 calc(100% - 50px);}
+.goal-row.editing .goal-actions{flex:1 0 100%; padding-left:37px;}
+.month-every{font-size:12px; color:var(--tx2); margin:14px 0 0;}
 .goal-actions{display:flex; gap:6px; align-items:center; flex:0 0 auto; animation:fadeUp .25s ease both;}
 .goal-actions button{font-family:inherit; font-size:11px; padding:6px 10px; border-radius:12px; border:1px solid var(--line2); background:var(--bg2); color:var(--tx1); cursor:pointer;}
 .goal-actions button.del{color:var(--clay); border-color:var(--clay-dim); background:var(--clay-dim);}
@@ -652,7 +660,7 @@ const GOALS = {
 const QUARTERS = {
   "Académico 2026": [
     {id:'a-1', text:'Jazz Song Book 3 — Struttin\u2019 Jazz Lab', done:true},
-    {id:'a-2', text:'Publicar ensayo sobre industria musical'},
+    {id:'a-2', text:'Publicar ensayo sobre industria musical', done:true},
     {id:'a-3', text:'Definir protocolo de investigación para posgrado 2027'},
     {id:'a-4', text:'Constancia de comprensión lectora en inglés — ENALLT', done:true},
   ],
@@ -674,11 +682,11 @@ const QUARTERS = {
     {id:'q1-2', text:'Planear Meu Amor Records', done:true},
     {id:'q1-3', text:'Trabajar con mi padre', done:true},
     {id:'q1-4', text:'Composición del álbum', done:true},
-    {id:'q1-5', text:'Publicar ensayo del manifiesto de música'},
+    {id:'q1-5', text:'Publicar ensayo del manifiesto de música', done:true},
     {id:'q1-6', text:'1 jam al mes'},
   ],
   "Mayo — Agosto": [
-    {id:'q2-1', text:'Publicar ensayo del manifiesto de música'},
+    {id:'q2-1', text:'Publicar ensayo del manifiesto de música', done:true},
     {id:'q2-2', text:'Constancia de comprensión lectora — ENALLT', done:true},
     {id:'q2-3', text:'Postproducción del álbum', done:true},
     {id:'q2-4', text:'Chequeo anual de salud'},
@@ -709,7 +717,7 @@ const MONTHLY = {
   "Septiembre": [
     {id:'s9-1', text:'Terminar mezcla y máster del álbum', done:true},
     {id:'s9-2', text:'Chequeo anual de salud'},
-    {id:'s9-3', text:'Publicar manifiesto de música'},
+    {id:'s9-3', text:'Publicar manifiesto de música', done:true},
   ],
 };
 
@@ -729,7 +737,7 @@ const ROUTINE = {
   ],
   deberes: [
     {id:'h-michis', name:'Michis', days:[0]},
-    {id:'h-guitarra', name:'Guitarra', days:[1,2,3,4,5]},
+    {id:'h-guitarra', name:'Guitarra', days:[0,1,2,3,4,5,6]},
     {id:'h-meditacion', name:'Meditación', days:[0,1,2,3,4,5,6]},
     {id:'h-ejercicio', name:'Ejercicio', days:[0,2,4]},
     {id:'h-limpieza', name:'Limpieza / lavar ropa', days:[0,6]},
@@ -745,13 +753,13 @@ const ROUTINE = {
 };
 
 const SCHEDULE = {
-  0:['23:30–07:30 Dormir','07:30–15:00 Tiempo libre','15:00–16:00 Limpieza / lavar ropa','16:00–17:00 Ejercicio','17:00–22:00 Tiempo libre','22:00–23:30 Acostarse'],
+  0:['23:30–07:30 Dormir','07:30–11:00 Tiempo libre','11:00–12:00 Guitarra','12:00–15:00 Tiempo libre','15:00–16:00 Limpieza / lavar ropa','16:00–17:00 Ejercicio','17:00–22:00 Tiempo libre','22:00–23:30 Acostarse'],
   1:['23:30–07:30 Dormir','07:30–08:30 Guitarra','08:30–09:00 Desayuno','09:00–10:00 Trayecto','10:00–19:00 Trabajo','19:00–20:00 Trayecto','20:00–22:00 Tiempo libre','22:00–23:30 Acostarse'],
   2:['23:30–07:30 Dormir','07:30–08:30 Guitarra','08:30–09:00 Desayuno','09:00–10:00 Trayecto','10:00–19:00 Trabajo','19:00–20:00 Trayecto','20:00–21:00 Ejercicio','21:00–22:00 Tiempo libre','22:00–23:30 Acostarse'],
   3:['23:30–07:30 Dormir','07:30–08:30 Guitarra','08:30–09:00 Desayuno','09:00–10:00 Trayecto','10:00–19:00 Trabajo','19:00–21:00 Ensamble','21:00–22:00 Trayecto','22:00–23:30 Acostarse'],
   4:['23:30–07:30 Dormir','07:30–08:30 Guitarra','08:30–09:00 Desayuno','09:00–10:00 Trayecto','10:00–19:00 Trabajo','19:00–20:00 Trayecto','20:00–21:00 Ejercicio','21:00–22:00 Tiempo libre','22:00–23:30 Acostarse'],
   5:['23:30–07:30 Dormir','07:30–08:30 Guitarra','08:30–09:00 Desayuno','09:00–10:00 Trayecto','10:00–19:00 Trabajo','19:00–22:00 Tiempo libre','22:00–23:30 Acostarse'],
-  6:['23:30–07:30 Dormir','07:30–22:00 Tiempo libre','22:00–23:30 Acostarse'],
+  6:['23:30–07:30 Dormir','07:30–11:00 Tiempo libre','11:00–12:00 Guitarra','12:00–22:00 Tiempo libre','22:00–23:30 Acostarse'],
 };
 
 const PRINCIPLES = [
@@ -776,7 +784,7 @@ const PRINCIPLES = [
 ];
 
 const VALUES = ['Responsabilidad','Integridad','Balance','Humildad','Serenidad','Simplicidad','Autocompasión','Conocimiento','Paciencia','Empatía'];
-const LATER = ['Estudiar ajedrez','Estudiar italiano'];
+const LATER = ['Estudiar italiano'];
 
 const EXERCISE_DAYS = [0,2,4];
 const EXERCISES = [
@@ -909,7 +917,7 @@ document.getElementById('nav').addEventListener('click', (e)=>{
 /* ============ RENDER: HOY ============ */
 function countDone(list){
   let done=0, total=0;
-  countable(list).forEach(it=>{ total++; if(isDone(it.id, it.done)) done++; });
+  countable(list).forEach(it=>{ total++; if(isDone(it.id, it.done) && !isMissed(it.id)) done++; });
   return {done, total};
 }
 function ringSVG(pct, color){
@@ -1188,55 +1196,93 @@ function saveCuerpoToCloud(){
 /* ---- plan 2027 (se activa solo el 1 de enero) ---- */
 const PLAN_2027 = {
   areas: {
-    'Académico': [{id:'g27-posgrado', text:'Ingresar al posgrado'}],
+    'Académico': [
+      {id:'g27-posgrado', text:'Ingresar al posgrado'},
+      {id:'g27-portugues', text:'Constancia de lectura en portugués'},
+      {id:'g27-idiomas', text:'Seguir con los idiomas'},
+    ],
     'Profesional': [
-      {id:'g27-mar', text:'Lanzar Meu Amor Records'},
-      {id:'g27-gira', text:'Hacer “gira” para compartir Triskelion'},
-      {id:'g27-sencillos', text:'Publicar 3 sencillos (uno por trimestre) o un EP'},
+      {id:'g27-mar', text:'Lanzar Cuarto Vivo'},
+      {id:'g27-gira', text:'Tocar Triskelion en vivo: 4-5 conciertos, hasta el 25 de agosto'},
+      {id:'g27-sencillos', text:'Publicar un EP de 3 temas'},
     ],
     'Formación personal': [
-      {id:'g27-equilibrio', text:'Encontrar equilibrio responsabilidad/deseo'},
+      {id:'g27-guitarra', text:'Guitarra diaria, de domingo a sábado'},
+      {id:'g27-equilibrio', text:'Equilibrio responsabilidad/deseo: vida social, citas y novia'},
+      {id:'g27-albedrio', text:'Libre albedrío'},
+      {id:'g27-ajedrez', text:'Jugar más ajedrez'},
+      {id:'g27-leer', text:'Leer más'},
       {id:'g27-cocinar', text:'Aprender a cocinar'},
-      {id:'g27-deudas', text:'Saldar deudas bancarias'},
+      {id:'g27-deudas', text:'Saldar deudas bancarias (1 de julio)'},
     ],
     'Salud y bienestar': [
+      {id:'g27-entreno', text:'Entrenamiento sostenido, físico tipo Alain Delon'},
       {id:'g27-dental', text:'Terminar tratamiento dental'},
-      {id:'g27-entreno', text:'Entrenamiento físico sostenido'},
       {id:'g27-checkup', text:'Chequeo anual de salud'},
-      {id:'g27-viaje', text:'Viaje internacional'},
+      {id:'g27-audiologa', text:'Audióloga'},
+      {id:'g27-vitaminas', text:'Vitamina D y omega 3'},
     ],
   },
   cuatri: {
     'Cuatrimestre I · ene–abr': [
+      {id:'g27-mar', text:'Lanzar Cuarto Vivo'},
+      {id:'g27-portugues', text:'Constancia de lectura en portugués'},
+      {id:'g27-pos-docs', text:'Registro al posgrado (antes del 6 de febrero)'},
       {id:'g27-jams-1', text:'1-2 jams'},
-      {id:'g27-sencillo-1', text:'Publicar 1 sencillo'},
-      {id:'g27-mar', text:'Lanzar Meu Amor Records'},
-      {id:'g27-gira', text:'Gira Triskelion'},
-      {id:'g27-dental', text:'Terminar tratamiento dental'},
+      {id:'g27-audiologa', text:'Audióloga'},
     ],
     'Cuatrimestre II · may–ago': [
-      {id:'g27-deudas', text:'Saldar deudas bancarias'},
+      {id:'g27-sencillos', text:'Publicar un EP de 3 temas'},
+      {id:'g27-deudas', text:'Saldar deudas bancarias (1 de julio)'},
+      {id:'g27-checkup', text:'Chequeo anual de salud'},
+      {id:'g27-gira', text:'Tocar Triskelion en vivo: 4-5 conciertos, hasta el 25 de agosto'},
       {id:'g27-jams-2', text:'1-2 jams'},
-      {id:'g27-sencillo-2', text:'Publicar 1 sencillo'},
       {id:'g27-posgrado', text:'Ingresar al posgrado'},
-      {id:'g27-cocinar', text:'Aprender a cocinar'},
-      {id:'g27-checkup', text:'Check up anual'},
     ],
     'Cuatrimestre III · sep–dic': [
-      {id:'g27-equilibrio', text:'Encontrar equilibrio responsabilidad/deseo'},
+      {id:'g27-jams-3', text:'1-2 jams'},
+      {id:'g27-equilibrio', text:'Equilibrio responsabilidad/deseo: vida social, citas y novia'},
     ],
   },
+  // lo propio de cada mes (0 = enero); lo que se repite está en CADA_MES
+  meses: [
+    [{id:'g27-mar', text:'Lanzar Cuarto Vivo'}, {id:'m27-canal', text:'Crear el canal de Cuarto Vivo'}, {id:'g27-portugues', text:'Constancia de lectura en portugués'}, {id:'m27-pos-reunir', text:'Reunir los documentos del posgrado'}, {id:'m27-aja-fecha', text:'Confirmar fecha y tocar en Café Ajá'}, {id:'m27-plantillas', text:'Comprar plantillas de pie'}, {id:'m27-vitaminas', text:'Empezar vitamina D y omega 3'}],
+    [{id:'g27-pos-docs', text:'Registro al posgrado (antes del 6 de febrero)'}, {id:'m27-tema1', text:'EP: componer tema 1'}, {id:'m27-venues', text:'Escribir a 2 lugares para tocar'}],
+    [{id:'m27-tema2', text:'EP: componer tema 2'}, {id:'m27-jam-mar', text:'Jam'}, {id:'g27-audiologa', text:'Audióloga'}, {id:'m27-indautor', text:'Registrar Triskelion en INDAUTOR'}],
+    [{id:'m27-tema3', text:'EP: componer tema 3'}, {id:'m27-conc2', text:'Triskelion en vivo: concierto 2'}, {id:'m27-jam-abr', text:'Jam (opcional)'}],
+    [{id:'m27-ep-grabar', text:'EP: arreglos, ensayos y grabación'}, {id:'m27-conc3', text:'Triskelion en vivo: concierto 3'}, {id:'m27-chequeo-cita', text:'Agendar el chequeo anual'}],
+    [{id:'m27-ep-mezcla', text:'EP: mezclar'}, {id:'g27-checkup', text:'Chequeo anual de salud'}, {id:'m27-jam-jun', text:'Jam'}],
+    [{id:'g27-deudas', text:'Saldar deudas bancarias (1 de julio)'}, {id:'m27-ep-master', text:'EP: máster, portada y subirlo a la distribuidora'}, {id:'m27-ep-indautor', text:'Registrar el EP en INDAUTOR'}, {id:'m27-conc4', text:'Triskelion en vivo: concierto 4 (opcional)'}],
+    [{id:'g27-sencillos', text:'Publicar un EP de 3 temas'}, {id:'m27-tamayo', text:'Triskelion en vivo: Tamayo, miércoles 25 (por confirmar)'}, {id:'m27-pos-inicio', text:'Inicio del posgrado, si entro'}],
+    [],
+    [{id:'m27-jam-oct', text:'Jam'}],
+    [{id:'m27-jam-nov', text:'Jam (opcional)'}],
+    [{id:'m27-cierre', text:'Cerrar el año'}],
+  ],
 };
+const CADA_MES = [
+  {k:'cv', text:'Cuarto Vivo: grabar, restaurar y publicar 1 evento'},
+  {k:'soc', text:'2 eventos sociales'},
+  {k:'citas', text:'Darle espacio a las citas'},
+  {k:'alb', text:'Libre albedrío: 1 actividad'},
+  {k:'receta', text:'Cocinar 1 receta nueva'},
+  {k:'dental', text:'Pago dental'},
+  {k:'tope', text:'Respetar el tope de mis quincenas', hasta:5},
+];
+const monthlyFor = m => CADA_MES.filter(x => x.hasta === undefined || m <= x.hasta).map(x => ({id:'m27-'+pad(m+1)+'-'+x.k, text:x.text}));
 
 /* ---- edición: agregar, cancelar (tachar) y eliminar ---- */
-let MEDIT = {added:[], removed:{}, cancelled:{}};
+let MEDIT = {added:[], removed:{}, cancelled:{}, missed:{}};
+const CANCELLED_BASE = {'q2-6':true}; // canceladas desde el código; se pueden restaurar en Editar
+const OPEN_BLOCKS = {};
 let EDIT_MODE = false, JUST_TOGGLED = null;
 async function loadMetasEdit(){
-  try{ const r = await window.storage.get('metas-edit'); if(r){ const v = JSON.parse(r.value); MEDIT = {added:v.added||[], removed:v.removed||{}, cancelled:v.cancelled||{}}; } }catch(e){}
+  try{ const r = await window.storage.get('metas-edit'); if(r){ const v = JSON.parse(r.value); MEDIT = {added:v.added||[], removed:v.removed||{}, cancelled:v.cancelled||{}, missed:v.missed||{}}; } }catch(e){}
 }
 async function saveMetasEdit(){ try{ await window.storage.set('metas-edit', JSON.stringify(MEDIT)); }catch(e){} }
 const isGone = id => !!MEDIT.removed[id];
-const isCancelled = id => !!MEDIT.cancelled[id];
+const isCancelled = id => MEDIT.cancelled[id] !== undefined ? !!MEDIT.cancelled[id] : !!CANCELLED_BASE[id];
+const isMissed = id => !!MEDIT.missed[id] && !isCancelled(id);
 const liveItems = list => list.filter(it => !isGone(it.id));
 const countable = list => liveItems(list).filter(it => !isCancelled(it.id));
 const withAdded = (key, base) => base.concat(MEDIT.added.filter(a => a.section === key));
@@ -1279,12 +1325,12 @@ function renderMetaProgress(){
 }
 
 function metaRow(item){
-  const done = isDone(item.id, item.done), canc = isCancelled(item.id);
-  const pop = JUST_TOGGLED === item.id && done && !canc;
-  return `<div class="goal-row ${canc?'cancelled':''}" data-goal="${item.id}" data-fallback="${!!item.done}">
-    <div class="goal-check ${done&&!canc?'done':''} ${pop?'pop':''}">${canc ? '–' : (done ? '✓' : '')}</div>
-    <div class="goal-main"><div class="goal-text ${done&&!canc?'done':''}">${esc(item.text)}</div>${item.cat ? `<span class="goal-cat">${esc(item.cat)}</span>` : ''}${canc ? '<span class="cancel-tag">cancelada</span>' : ''}</div>
-    ${EDIT_MODE ? `<div class="goal-actions"><button data-act="cancel" data-id="${item.id}">${canc ? 'Restaurar' : 'Cancelar'}</button><button class="del" data-act="del" data-id="${item.id}" title="Eliminar">✕</button></div>` : ''}
+  const canc = isCancelled(item.id), miss = isMissed(item.id), done = isDone(item.id, item.done) && !canc && !miss;
+  const pop = JUST_TOGGLED === item.id && done;
+  return `<div class="goal-row ${canc?'cancelled':''} ${miss?'missed':''} ${EDIT_MODE?'editing':''}" data-goal="${item.id}" data-fallback="${!!item.done}">
+    <div class="goal-check ${done?'done':''} ${pop?'pop':''}">${canc ? '–' : miss ? '○' : (done ? '✓' : '')}</div>
+    <div class="goal-main"><div class="goal-text ${done?'done':''}">${esc(item.text)}</div>${item.cat ? `<span class="goal-cat">${esc(item.cat)}</span>` : ''}${canc ? '<span class="cancel-tag">cancelada</span>' : ''}${miss ? '<span class="missed-tag">no se dio</span>' : ''}</div>
+    ${EDIT_MODE ? `<div class="goal-actions">${canc ? '' : `<button data-act="miss" data-id="${item.id}">${miss ? 'Reabrir' : 'No se dio'}</button>`}<button data-act="cancel" data-id="${item.id}">${canc ? 'Restaurar' : 'Cancelar'}</button><button class="del" data-act="del" data-id="${item.id}" title="Eliminar">✕</button></div>` : ''}
   </div>`;
 }
 const addGoalRow = key => EDIT_MODE ? `<div class="add-goal"><input type="text" placeholder="Añadir…" data-add-input="${key}"><button class="btn-sm" data-add="${key}">＋</button></div>` : '';
@@ -1297,7 +1343,8 @@ function sectionCard(key, label, list){
   </div>`;
 }
 function groupBlock(title, badge, inner, open, soft){
-  return `<div class="tl-year ${open?'open':''}">
+  if(OPEN_BLOCKS[title] !== undefined) open = OPEN_BLOCKS[title];
+  return `<div class="tl-year ${open?'open':''}" data-block="${title}">
     <div class="tl-year-head"><div class="tl-year-title">${title} ${badge ? `<span class="${soft?'tl-badge-soft':'tl-year-badge'}">${badge}</span>` : ''}</div><div class="tl-chevron">›</div></div>
     <div class="tl-body">${inner}</div></div>`;
 }
@@ -1310,7 +1357,17 @@ function plan2027HTML(){
   Object.entries(PLAN_2027.areas).forEach(([l, list]) => { h += sectionCard('a27:'+l, l, list); });
   h += `<div class="section-label">2027 · por cuatrimestre</div>`;
   Object.entries(PLAN_2027.cuatri).forEach(([l, list]) => { h += sectionCard('c27:'+l, l, list); });
+  const now = new Date(), cur = now.getFullYear() < 2027 ? 0 : now.getMonth();
+  h += `<div class="section-label">2027 · mes por mes</div>`;
+  PLAN_2027.meses.forEach((list, m) => { h += monthBlock(m, list, m === cur); });
   return h;
+}
+function monthBlock(m, list, open){
+  const name = MONTHS[m][0].toUpperCase() + MONTHS[m].slice(1), key = 'mes27:'+pad(m+1);
+  const own = liveItems(withAdded(key, list)), every = liveItems(monthlyFor(m)), c = countDone(own.concat(every));
+  const inner = `<div class="card" style="padding:8px 17px 15px;">${own.map(metaRow).join('')}${addGoalRow(key)}
+    ${every.length ? `<div class="month-every">Cada mes</div>${every.map(metaRow).join('')}` : ''}</div>`;
+  return groupBlock(name, c.done+'/'+c.total, inner, open, false);
 }
 function archive2026HTML(){
   let h = yearGoalsBlock('2026', GOALS['2026']);
@@ -1424,7 +1481,7 @@ document.getElementById('view-metas').addEventListener('keydown', (e) => {
 });
 document.getElementById('view-metas').addEventListener('click', async (e)=>{
   const head = e.target.closest('.tl-year-head');
-  if(head){ head.parentElement.classList.toggle('open'); return; }
+  if(head){ const bl = head.parentElement; OPEN_BLOCKS[bl.dataset.block] = bl.classList.toggle('open'); return; }
   const delPd = e.target.closest('[data-pd-del]');
   if(delPd){ await removePendiente(delPd.dataset.pdDel); return; }
   const add = e.target.closest('[data-add]');
@@ -1433,7 +1490,10 @@ document.getElementById('view-metas').addEventListener('click', async (e)=>{
   if(act){
     const id = act.dataset.id;
     if(act.dataset.act === 'cancel'){
-      if(MEDIT.cancelled[id]) delete MEDIT.cancelled[id]; else MEDIT.cancelled[id] = true;
+      MEDIT.cancelled[id] = !isCancelled(id); if(MEDIT.cancelled[id]) delete MEDIT.missed[id];
+      await saveMetasEdit(); renderMetasAll(); haptic(10);
+    } else if(act.dataset.act === 'miss'){
+      if(MEDIT.missed[id]) delete MEDIT.missed[id]; else MEDIT.missed[id] = true;
       await saveMetasEdit(); renderMetasAll(); haptic(10);
     } else {
       MEDIT.removed[id] = true;
@@ -1446,7 +1506,7 @@ document.getElementById('view-metas').addEventListener('click', async (e)=>{
   const row = e.target.closest('.goal-row');
   if(row){
     const id = row.dataset.goal;
-    if(isCancelled(id)) return;
+    if(isCancelled(id) || isMissed(id)) return;
     const fallback = row.dataset.fallback === 'true';
     const done = !isDone(id, fallback);
     STATE[id] = done; JUST_TOGGLED = id;
